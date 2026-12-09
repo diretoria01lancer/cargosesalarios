@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lancer - Cargos, Salários e Progressão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    /* paleta: ledger verde sobre papel, acento ouro-sinalizador */
+    --bg:#f6f4ef;
+    --surface:#ffffff;
+    --surface-2:#eff0e9;
+    --ink:#1a2332;
+    --muted:#5b6472;
+    --border:#e2ddd0;
+    --accent:#1f6f5c;
+    --accent-ink:#ffffff;
+    --accent-weak:#e2efe9;
+    --warn:#b45309;
+    --warn-weak:#fdf0e1;
+    --danger:#b42318;
+    --danger-weak:#fbe9e7;
+    --good:#15803d;
+    --good-weak:#e7f5ec;
+    --font-display:'Fraunces',Georgia,serif;
+    --font-body:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#14181c; --surface:#1b2024; --surface-2:#20262b; --ink:#e7e4da; --muted:#9aa0a8;
+      --border:#2a2f34; --accent:#39a085; --accent-ink:#0b1210; --accent-weak:#16302a;
+      --warn:#d99a4e; --warn-weak:#3a2a18; --danger:#e5584a; --danger-weak:#3a1f1c;
+      --good:#34b765; --good-weak:#163a24;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#14181c; --surface:#1b2024; --surface-2:#20262b; --ink:#e7e4da; --muted:#9aa0a8;
+    --border:#2a2f34; --accent:#39a085; --accent-ink:#0b1210; --accent-weak:#16302a;
+    --warn:#d99a4e; --warn-weak:#3a2a18; --danger:#e5584a; --danger-weak:#3a1f1c;
+    --good:#34b765; --good-weak:#163a24;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font-body);
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column;
+  }
+  a{color:var(--accent);}
+  h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0;}
+  .topbar{
+    display:flex; align-items:center; gap:16px; padding:14px 20px;
+    border-bottom:1px solid var(--border); background:var(--surface);
+    position:sticky; top:0; z-index:20; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:baseline; gap:10px;}
+  .brand .mark{font-family:var(--font-display); font-weight:700; font-size:20px;}
+  .brand .sub{color:var(--muted); font-size:13px;}
+  .tabs{display:flex; gap:4px; margin-left:auto; flex-wrap:wrap;}
+  .tab{
+    padding:8px 14px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;
+    color:var(--muted); border:1px solid transparent; white-space:nowrap;
+  }
+  .tab:hover{background:var(--surface-2);}
+  .tab.active{background:var(--accent-weak); color:var(--accent); border-color:var(--accent);}
+  .status-pill{
+    font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px;
+    border:1px solid var(--border); color:var(--muted); display:flex; align-items:center; gap:6px;
+  }
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+  .status-pill.ok .status-dot{background:var(--good);}
+  .status-pill.off .status-dot{background:var(--danger);}
+  #btnSair{display:none;}
+  main{flex:1; padding:20px; max-width:1180px; width:100%; margin:0 auto;}
+  section.view{display:none;}
+  section.view.active{display:block;}
+  .grid{display:grid; gap:16px;}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px;
+  }
+  .kpi .label{font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.03em;}
+  .kpi .value{font-family:var(--font-display); font-size:28px; font-weight:600; margin-top:4px;}
+  .kpi .sub{font-size:12px; color:var(--muted); margin-top:4px;}
+  .two-col{grid-template-columns:1.3fr 1fr;}
+  @media (max-width:820px){ .two-col{grid-template-columns:1fr;} }
+  .section-title{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap;}
+  .section-title h2{font-size:19px;}
+  .pill-btn{
+    background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px;
+    padding:9px 14px; font-weight:600; font-size:13px; cursor:pointer; font-family:var(--font-body);
+  }
+  .pill-btn.secondary{background:transparent; color:var(--accent); border:1px solid var(--accent);}
+  .pill-btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--border);}
+  .pill-btn.danger{background:var(--danger); color:#fff; border:1px solid var(--danger);}
+  .pill-btn:disabled{opacity:.5; cursor:not-allowed;}
+  table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:auto;}
+  th,td{text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:top; word-break:break-word;}
+  th{color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.02em; position:sticky; top:0; background:var(--surface); white-space:nowrap;}
+  th.sortable{cursor:pointer; user-select:none;}
+  th.sortable:hover{color:var(--ink);}
+  th.sortable .arrow{display:inline-block; width:10px; opacity:.5;}
+  th.sortable.active .arrow{opacity:1;}
+  tr:hover td{background:var(--surface-2);}
+  .table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px;}
+  .table-wrap table{min-width:720px;}
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600;}
+  .badge.good{background:var(--good-weak); color:var(--good);}
+  .badge.warn{background:var(--warn-weak); color:var(--warn);}
+  .badge.danger{background:var(--danger-weak); color:var(--danger);}
+  .badge.muted{background:var(--surface-2); color:var(--muted);}
+  .alert-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border);}
+  .alert-row:last-child{border-bottom:none;}
+  .alert-dot{width:9px;height:9px;border-radius:50%; flex:none;}
+  .alert-dot.danger{background:var(--danger);}
+  .alert-dot.warn{background:var(--warn);}
+  .alert-main{flex:1; min-width:0;}
+  .alert-main .t1{font-weight:600; font-size:13.5px;}
+  .alert-main .t2{font-size:12.5px; color:var(--muted);}
+  .empty{color:var(--muted); font-size:13.5px; padding:14px 2px;}
+  .toolbar{display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+  input,select,textarea{
+    font-family:var(--font-body); font-size:13.5px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:8px; background:var(--surface); color:var(--ink); width:100%;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+  label{font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:5px;}
+  .field{margin-bottom:12px;}
+  .field-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(20,20,20,.45); display:none; align-items:center; justify-content:center;
+    z-index:50; padding:20px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--surface); border-radius:14px; max-width:560px; width:100%; max-height:88vh; overflow:auto;
+    padding:22px 24px; border:1px solid var(--border);
+  }
+  .modal h3{font-size:18px; margin-bottom:16px;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:18px;}
+  .chip-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .note{font-size:12.5px; color:var(--muted); line-height:1.5;}
+  .link-btn{background:none;border:none;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;padding:0;}
+  .link-btn.danger{color:var(--danger);}
+  .chart-box{position:relative; height:230px;}
+  .toast{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg);
+    padding:10px 18px; border-radius:999px; font-size:13px; font-weight:600; z-index:60; opacity:0; transition:opacity .2s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+  .weights-total{font-size:12.5px; font-weight:600; margin-top:6px;}
+  .weights-total.bad{color:var(--danger);}
+  .weights-total.ok{color:var(--good);}
+  footer{padding:18px 20px; text-align:center; color:var(--muted); font-size:12px;}
+  .piso-row{display:grid; grid-template-columns:1fr 140px; gap:10px; align-items:center; padding:6px 0;}
+  .piso-row label{margin:0;}
+  #loginBackdrop{position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; z-index:100; padding:20px;}
+  #loginBackdrop.open{display:flex;}
+  .login-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:28px 26px; max-width:380px; width:100%;}
+  .login-card h1{font-size:20px; margin-bottom:4px;}
+  .login-card .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
+  #loginErro{color:var(--danger); font-size:12.5px; min-height:16px; margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<div id="loginBackdrop">
+  <div class="login-card">
+    <h1>Lancer — Cargos, Salários e Progressão</h1>
+    <div class="sub">Acesso restrito. Entre com a conta cadastrada no Firebase Authentication.</div>
+    <form id="formLogin">
+      <div class="field"><label>E-mail</label><input id="loginEmail" type="email" required autocomplete="username"></div>
+      <div class="field"><label>Senha</label><input id="loginSenha" type="password" required autocomplete="current-password"></div>
+      <div id="loginErro"></div>
+      <button class="pill-btn" type="submit" style="width:100%;">Entrar</button>
+    </form>
+    <div class="note" style="margin-top:14px;">Não há cadastro de novas contas por aqui — usuários são criados diretamente no console do Firebase (Authentication → Users).</div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="mark">Lancer</span>
+    <span class="sub">Cargos, Salários e Progressão</span>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="tab" data-view="dashboard">Painel</div>
+    <div class="tab" data-view="cadastro">Cadastro</div>
+    <div class="tab" data-view="avaliacao">Avaliação</div>
+    <div class="tab" data-view="progressao">Progressão</div>
+    <div class="tab" data-view="parametros">Parâmetros</div>
+  </div>
+  <button class="pill-btn ghost" id="btnSair" style="margin-left:8px;">Sair</button>
+  <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">conectando…</span></div>
+</div>
+
+<main>
+
+  <!-- PAINEL -->
+  <section class="view" id="view-dashboard">
+    <div class="grid kpis" style="margin-bottom:18px;">
+      <div class="card kpi"><div class="label">Colaboradores ativos</div><div class="value" id="kpiHeadcount">–</div><div class="sub" id="kpiHeadcountSub">&nbsp;</div></div>
+      <div class="card kpi"><div class="label">Massa salarial (R$/mês)</div><div class="value" id="kpiFolha">–</div><div class="sub" id="kpiFolhaSub">&nbsp;</div></div>
+      <div class="card kpi"><div class="label">Custo total estimado (R$/mês)</div><div class="value" id="kpiCusto">–</div><div class="sub" id="kpiCustoSub">&nbsp;</div></div>
+      <div class="card kpi"><div class="label">Pool de mérito (R$/mês)</div><div class="value" id="kpiPool">–</div><div class="sub" id="kpiPoolSub">&nbsp;</div></div>
+    </div>
+
+    <div class="grid two-col" style="margin-bottom:18px;">
+      <div class="card">
+        <div class="section-title"><h2>Headcount por setor</h2></div>
+        <div class="chart-box"><canvas id="chartSetor"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>Massa salarial por nível</h2></div>
+        <div class="note" style="margin-bottom:6px;">Inclui salário + benefícios (ajuda de custo, aux. pós, aux. saúde, VA, VT) + provisões de 13º/férias/⅓ + encargos de FGTS e multa FGTS sobre as provisões — ver Parâmetros.</div>
+        <div class="chart-box"><canvas id="chartNivel"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>Alertas de progressão</h2>
+        <span class="note" id="alertWindowNote"></span>
+      </div>
+      <div id="alertList"><div class="empty">Carregando…</div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="section-title">
+        <h2>Turnover de colaboradores</h2>
+        <div class="toolbar" style="margin:0;">
+          <select id="turAno" style="width:auto;"></select>
+          <select id="turMes" style="width:auto;">
+            <option value="all">Todos os meses</option>
+            <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option>
+            <option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option>
+            <option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option>
+            <option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid kpis" style="margin-bottom:14px;">
+        <div class="card kpi"><div class="label">Admissões no período</div><div class="value" id="kpiEntradas">–</div></div>
+        <div class="card kpi"><div class="label">Desligamentos no período</div><div class="value" id="kpiSaidas">–</div></div>
+        <div class="card kpi"><div class="label">Taxa de turnover (aprox.)</div><div class="value" id="kpiTurnoverRate">–</div><div class="sub">sobre o headcount atual</div></div>
+      </div>
+      <div class="chart-box" style="height:220px;">
+        <canvas id="chartTurnover"></canvas>
+      </div>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Data</th><th>Movimento</th><th>Código</th><th>Cargo</th><th>Setor</th></tr></thead>
+          <tbody id="tblMovimentos"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CADASTRO -->
+  <section class="view" id="view-cadastro">
+    <div class="section-title">
+      <h2>Cadastro de funcionários</h2>
+      <div class="chip-row">
+        <button class="pill-btn secondary" id="btnAplicarLote" disabled>Aplicar benefícios em lote (<span id="qtdSelecionados">0</span>)</button>
+        <button class="pill-btn" id="btnNovoFuncionario">+ Novo funcionário</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="cadastroHeadRow">
+            <th><input type="checkbox" id="chkSelecionarTodos" style="width:auto;"></th>
+            <th class="sortable" data-sort="codigo">Código</th>
+            <th class="sortable" data-sort="nome">Nome</th>
+            <th class="sortable" data-sort="setor">Setor</th>
+            <th class="sortable" data-sort="cargo">Cargo</th>
+            <th class="sortable" data-sort="nivel">Nível</th>
+            <th class="sortable" data-sort="dataAdmissao">Admissão</th>
+            <th class="sortable" data-sort="tempoCasa">Tempo de casa</th>
+            <th class="sortable" data-sort="salarioBase">Salário</th>
+            <th class="sortable" data-sort="dataUltimaProgressao">Progressão</th>
+            <th class="sortable" data-sort="status">Status</th>
+            <th>Benefícios</th>
+            <th class="sortable" data-sort="custoMensal">Custo mensal total</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tblFuncionarios"><tr><td colspan="14" class="empty">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- AVALIAÇÃO -->
+  <section class="view" id="view-avaliacao">
+    <div class="grid two-col">
+      <div class="card">
+        <div class="section-title"><h2>Nova avaliação</h2></div>
+        <form id="formAvaliacao">
+          <div class="field"><label>Funcionário</label><select id="avCodigo" required></select></div>
+          <div class="field-row">
+            <div class="field"><label>Período</label><input id="avPeriodo" placeholder="ex.: 2026-S2" required></div>
+            <div class="field"><label>Avaliador</label><input id="avAvaliador" placeholder="nome ou código" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Competências técnicas (0-10)</label><input id="avTec" type="number" min="0" max="10" step="0.1" required></div>
+            <div class="field"><label>Produtividade/volumetria (0-10)</label><input id="avProd" type="number" min="0" max="10" step="0.1" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Qualidade da entrega (0-10)</label><input id="avQual" type="number" min="0" max="10" step="0.1" required></div>
+            <div class="field"><label>Cumprimento de prazos (0-10)</label><input id="avPrazo" type="number" min="0" max="10" step="0.1" required></div>
+          </div>
+          <div class="field"><label>Trabalho em equipe (0-10)</label><input id="avEquipe" type="number" min="0" max="10" step="0.1" required></div>
+          <div class="note" id="avNotaPreview" style="margin-bottom:12px;"></div>
+          <button class="pill-btn" type="submit">Registrar avaliação</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>Histórico de avaliações</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Funcionário</th><th>Período</th><th>Nota</th><th>Classificação</th><th>Elegível</th></tr></thead>
+            <tbody id="tblAvaliacoes"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRESSÃO -->
+  <section class="view" id="view-progressao">
+    <div class="grid two-col">
+      <div class="card">
+        <div class="section-title"><h2>Registrar progressão</h2></div>
+        <form id="formProgressao">
+          <div class="field"><label>Funcionário</label><select id="prCodigo" required></select></div>
+          <div class="field-row">
+            <div class="field"><label>Cargo/nível anterior</label><input id="prCargoAnt" required></div>
+            <div class="field"><label>Cargo/nível novo</label><input id="prCargoNovo" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Tipo</label>
+              <select id="prTipo"><option value="Horizontal">Horizontal (mérito)</option><option value="Vertical">Vertical (promoção)</option></select>
+            </div>
+            <div class="field"><label>Data</label><input id="prData" type="date" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Salário anterior (R$)</label><input id="prSalAnt" type="number" step="0.01" required></div>
+            <div class="field"><label>Salário novo (R$)</label><input id="prSalNovo" type="number" step="0.01" required></div>
+          </div>
+          <div class="note" id="prReajustePreview" style="margin-bottom:12px;"></div>
+          <div class="field"><label>Observações</label><textarea id="prObs" rows="2"></textarea></div>
+          <button class="pill-btn" type="submit">Registrar progressão</button>
+          <div class="note" style="margin-top:8px;">Ao salvar, o cadastro do funcionário é atualizado automaticamente (cargo, salário base e data da última progressão).</div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>Histórico de progressões</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Funcionário</th><th>De</th><th>Para</th><th>Tipo</th><th>Data</th><th>Reajuste</th></tr></thead>
+            <tbody id="tblProgressoes"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARÂMETROS -->
+  <section class="view" id="view-parametros">
+    <div class="grid two-col">
+      <div class="card">
+        <div class="section-title"><h2>Parâmetros financeiros e de alerta</h2></div>
+        <form id="formParamsFin">
+          <div class="field-row">
+            <div class="field"><label>Faturamento mensal de referência (R$)</label><input id="pFaturamento" type="number" step="0.01" required></div>
+            <div class="field"><label>% do pool de mérito (sobre folha bruta anual)</label><input id="pPool" type="number" step="0.1" required></div>
+          </div>
+          <div class="field"><label>Janela de alerta de progressão (dias)</label><input id="pAlerta" type="number" step="1" min="1" required></div>
+          <div class="note" style="margin-bottom:12px;">O alerta dispara quando o tempo desde a última progressão (ou admissão, se nunca houve progressão) atinge esse número de dias.</div>
+          <button class="pill-btn" type="submit">Salvar parâmetros</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>Pesos da avaliação de desempenho</h2></div>
+        <form id="formPesos">
+          <div class="field"><label>Competências técnicas (%)</label><input id="wTec" type="number" step="1" required></div>
+          <div class="field"><label>Produtividade/volumetria (%)</label><input id="wProd" type="number" step="1" required></div>
+          <div class="field"><label>Qualidade da entrega (%)</label><input id="wQual" type="number" step="1" required></div>
+          <div class="field"><label>Cumprimento de prazos (%)</label><input id="wPrazo" type="number" step="1" required></div>
+          <div class="field"><label>Trabalho em equipe (%)</label><input id="wEquipe" type="number" step="1" required></div>
+          <div class="weights-total" id="weightsTotal">Total: –</div>
+          <br>
+          <button class="pill-btn" type="submit">Salvar pesos</button>
+        </form>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title"><h2>Política de benefícios</h2></div>
+      <form id="formBeneficiosPolitica">
+        <div class="note" style="margin-bottom:12px;">VT, VA e anuidade CRC são concedidos integralmente quando marcados no cadastro do funcionário. Auxílio saúde e auxílio pós-graduação são reembolsos percentuais com teto mensal, parametrizados aqui.</div>
+        <div class="field-row">
+          <div class="field"><label>Auxílio saúde — % do plano</label><input id="polAuxSaudePct" type="number" step="0.1" required></div>
+          <div class="field"><label>Auxílio saúde — limite mensal (R$)</label><input id="polAuxSaudeLimite" type="number" step="0.01" required></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Auxílio pós-graduação — % do curso</label><input id="polAuxPosPct" type="number" step="0.1" required></div>
+          <div class="field"><label>Auxílio pós-graduação — limite mensal (R$)</label><input id="polAuxPosLimite" type="number" step="0.01" required></div>
+        </div>
+        <button class="pill-btn" type="submit">Salvar política de benefícios</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title"><h2>Encargos e provisões (massa salarial completa)</h2></div>
+      <form id="formEncargos">
+        <div class="note" style="margin-bottom:12px;">Fórmula: salário bruto + anuidade CRC (÷12) + ajuda de custo + aux. pós + aux. saúde + VA + VT + 13º (1/12) + férias (1/12) + 1/3 de férias (1/12) + encargos de FGTS sobre as provisões + encargos de multa do FGTS sobre as provisões. Os percentuais abaixo incidem sobre a soma das provisões de 13º e férias.</div>
+        <div class="field-row">
+          <div class="field"><label>FGTS sobre provisões (%)</label><input id="eFgtsProv" type="number" step="0.01" required></div>
+          <div class="field"><label>Multa FGTS sobre provisões (%)</label><input id="eMultaFgtsProv" type="number" step="0.01" required></div>
+        </div>
+        <button class="pill-btn" type="submit">Salvar encargos</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title"><h2>Piso salarial de referência (SINDCONT/AL)</h2></div>
+      <div id="pisoList"></div>
+      <button class="pill-btn secondary" id="btnSalvarPiso" style="margin-top:10px;">Salvar piso salarial</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>Dados confidenciais da Lancer Contadores Associados — acesso restrito a usuários autenticados.</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle">Funcionário</h3>
+    <form id="formFuncionario">
+      <input type="hidden" id="fCodigoOriginal">
+      <div class="field-row">
+        <div class="field"><label>Código</label><input id="fCodigo" required></div>
+        <div class="field"><label>Nome do colaborador</label><input id="fNome" placeholder="[A VERIFICAR]"></div>
+      </div>
+      <div class="field"><label>Setor</label><input id="fSetor" required></div>
+      <div class="field"><label>Cargo atual</label><input id="fCargo" required></div>
+      <div class="field-row">
+        <div class="field"><label>Nível</label>
+          <select id="fNivel">
+            <option>Estagiário</option><option>Auxiliar</option><option>Assistente</option>
+            <option>Analista</option><option>Coordenador/Supervisão</option><option>Prestador PJ</option>
+            <option>Serviços Gerais</option>
+          </select>
+        </div>
+        <div class="field"><label>Status</label>
+          <select id="fStatus"><option>Ativo</option><option>Ativo (PJ)</option><option>Em seleção</option><option>Vaga aberta</option><option>Demitido</option><option>Inativo</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Data de admissão</label><input id="fAdmissao" type="date"></div>
+        <div class="field"><label>Salário base (R$)</label><input id="fSalario" type="number" step="0.01"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Última progressão</label><input id="fUltimaProgressao" type="date"><div class="note">Preencha manualmente só se não vier de um registro na aba Progressão.</div></div>
+        <div class="field"><label>Próxima progressão (prevista)</label><input id="fProximaProgressao" type="date"><div class="note">Opcional. Se preenchida, o alerta usa esta data em vez do cálculo por dias corridos.</div></div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+        <label style="margin-bottom:8px;">Benefícios</label>
+        <div class="field-row">
+          <div class="field"><label>Vale-transporte — VT (R$)</label><input id="fVT" type="number" step="0.01"></div>
+          <div class="field"><label>Vale-alimentação — VA (R$)</label><input id="fVA" type="number" step="0.01"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Auxílio saúde (R$)</label>
+            <input id="fAuxSaude" type="number" step="0.01">
+            <div class="note" id="fAuxSaudeNote" style="margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label>Auxílio pós-graduação (R$)</label>
+            <input id="fAuxPos" type="number" step="0.01">
+            <div class="note" id="fAuxPosNote" style="margin-top:4px;"></div>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Anuidade CRC (R$)</label><input id="fCRC" type="number" step="0.01"><div class="note">Valor anual — entra na massa salarial dividido por 12.</div></div>
+          <div class="field"><label>Ajuda de custo (R$/mês)</label><input id="fAjudaCusto" type="number" step="0.01"></div>
+        </div>
+      </div>
+      <div class="field"><label>Observações</label><textarea id="fObs" rows="2"></textarea></div>
+      <div id="fDesligamentoFields" style="display:none; border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+        <div class="field-row">
+          <div class="field"><label>Data de saída</label><input id="fDataSaida" type="date"></div>
+          <div class="field"><label>Tipo de saída</label>
+            <select id="fTipoSaida"><option>Voluntária</option><option>Involuntária</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Motivo da saída</label><input id="fMotivoSaida" placeholder="ex.: pedido de demissão, término de contrato"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn ghost" id="btnExcluirFuncionario" style="margin-right:auto;">Excluir</button>
+        <button type="button" class="pill-btn secondary" id="btnCancelarFuncionario">Cancelar</button>
+        <button type="submit" class="pill-btn">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalLoteBackdrop">
+  <div class="modal">
+    <h3>Aplicar benefícios em lote</h3>
+    <p class="note" style="margin-bottom:14px;"><span id="loteContagem">0</span> funcionário(s) selecionado(s) no Cadastro. Marque abaixo só os campos que quer sobrescrever — os campos desmarcados não são alterados em ninguém.</p>
+    <form id="formLote">
+      <div class="field-row" style="align-items:end;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteVTon" style="width:auto;"> Vale-transporte — VT (R$)</label>
+        <input id="loteVT" type="number" step="0.01" disabled>
+      </div>
+      <div class="field-row" style="align-items:end; margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteVAon" style="width:auto;"> Vale-alimentação — VA (R$)</label>
+        <input id="loteVA" type="number" step="0.01" disabled>
+      </div>
+      <div class="field-row" style="align-items:end; margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAuxSaudeOn" style="width:auto;"> Auxílio saúde (R$)</label>
+        <input id="loteAuxSaude" type="number" step="0.01" disabled>
+      </div>
+      <div class="field-row" style="align-items:end; margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAuxPosOn" style="width:auto;"> Auxílio pós-graduação (R$)</label>
+        <input id="loteAuxPos" type="number" step="0.01" disabled>
+      </div>
+      <div class="field-row" style="align-items:end; margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteCRCon" style="width:auto;"> Anuidade CRC (R$)</label>
+        <input id="loteCRC" type="number" step="0.01" disabled>
+      </div>
+      <div class="field-row" style="align-items:end; margin-top:8px;">
+        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAjudaCustoOn" style="width:auto;"> Ajuda de custo (R$/mês)</label>
+        <input id="loteAjudaCusto" type="number" step="0.01" disabled>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn secondary" id="btnCancelarLote">Cancelar</button>
+        <button type="submit" class="pill-btn">Aplicar aos selecionados</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  // ---------- Firebase ----------
+  // Preencha com os valores do seu projeto Firebase (Configurações do projeto > Seus apps > SDK setup).
+  // Veja o README.md deste repositório para o passo a passo completo.
+  const firebaseConfig = {
+    apiKey: "COLOQUE_AQUI",
+    authDomain: "COLOQUE_AQUI.firebaseapp.com",
+    projectId: "COLOQUE_AQUI",
+    storageBucket: "COLOQUE_AQUI.appspot.com",
+    messagingSenderId: "COLOQUE_AQUI",
+    appId: "COLOQUE_AQUI"
+  };
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+  const fbApp = initializeApp(firebaseConfig);
+  const firestore = getFirestore(fbApp);
+  const auth = getAuth(fbApp);
+
+  // Shim no mesmo formato de API usado pelo resto do código (doc/collection com get/set/update/delete/onSnapshot),
+  // para que toda a lógica de negócio abaixo permaneça intacta.
+  function makeDocRef(path){
+    const ref = doc(firestore, path);
+    return {
+      get: ()=> getDoc(ref),
+      set: (data)=> setDoc(ref, data),
+      update: (data)=> updateDoc(ref, data),
+      delete: ()=> deleteDoc(ref),
+      onSnapshot: (cb, errCb)=> onSnapshot(ref, cb, errCb),
+    };
+  }
+  function makeCollectionRef(path){
+    const ref = collection(firestore, path);
+    return {
+      get: ()=> getDocs(ref),
+      onSnapshot: (cb, errCb)=> onSnapshot(ref, cb, errCb),
+    };
+  }
+
+  // ---------- util ----------
+  const $ = (id)=>document.getElementById(id);
+  const fmtBRL = (n)=> (n==null||isNaN(n)) ? '[A VERIFICAR]' : 'R$ ' + Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtPct = (n)=> (n==null||isNaN(n)) ? '–' : Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + '%';
+  const fmtDate = (iso)=>{
+    if(!iso) return '[A VERIFICAR]';
+    const d = new Date(iso+'T00:00:00');
+    if(isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('pt-BR');
+  };
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+  function daysBetween(isoFrom, isoTo){
+    const a = new Date(isoFrom+'T00:00:00'), b = new Date(isoTo+'T00:00:00');
+    if(isNaN(a.getTime())||isNaN(b.getTime())) return null;
+    return Math.round((b-a)/86400000);
+  }
+  const todayISO = ()=> new Date().toISOString().slice(0,10);
+  function normDocs(snap){
+    if(!snap) return [];
+    if(Array.isArray(snap)) return snap.map(d=>({id:d.id, data: typeof d.data==='function' ? d.data() : (d.data||{}), version: d.version}));
+    if(Array.isArray(snap.docs)) return snap.docs.map(d=>({id:d.id, data: typeof d.data==='function' ? d.data() : (d.data||{}), version: d.version}));
+    return [];
+  }
+  function normDoc(snap){
+    if(!snap) return null;
+    const data = typeof snap.data==='function' ? snap.data() : snap.data;
+    if(!data) return null;
+    return {id:snap.id, data, version: snap.version};
+  }
+
+  // ---------- state ----------
+  let db = null, canWrite = false;
+  const state = {
+    funcionarios: new Map(),   // codigo -> {data, version}
+    progressoes: [],           // {id, data, version}
+    avaliacoes: [],
+    desligamentos: [],
+    config: { faturamentoMensal:130000, poolMeritoPct:3, intervaloAlertaDias:60,
+      pesos:{tecnica:30,produtividade:25,qualidade:20,prazos:15,equipe:10},
+      beneficiosPolitica:{auxSaudePct:30, auxSaudeLimite:210, auxPosPct:50, auxPosLimite:250},
+      encargosPct:{fgtsProvisoes:8, multaFgtsProvisoes:3},
+      piso:{} , _version:null },
+    turnover: { ano: new Date().getFullYear(), mes: 'all' },
+  };
+
+  // ---------- tabs / routing ----------
+  const VIEWS = ['dashboard','cadastro','avaliacao','progressao','parametros'];
+  function showView(name){
+    if(!VIEWS.includes(name)) name = 'dashboard';
+    VIEWS.forEach(v=>{
+      $('view-'+v).classList.toggle('active', v===name);
+    });
+    document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', t.dataset.view===name));
+    if(location.hash.slice(1) !== name) location.hash = '#'+name;
+  }
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=> showView(t.dataset.view));
+  });
+  window.addEventListener('hashchange', ()=> showView(location.hash.slice(1)));
+
+  // ---------- rendering: dashboard ----------
+  let chartSetor=null, chartNivel=null, chartTurnover=null;
+  function chartColors(){
+    const css = getComputedStyle(document.documentElement);
+    return {
+      ink: css.getPropertyValue('--ink').trim(),
+      muted: css.getPropertyValue('--muted').trim(),
+      border: css.getPropertyValue('--border').trim(),
+      accent: css.getPropertyValue('--accent').trim(),
+    };
+  }
+  // Custo mensal completo de um funcionário, conforme fórmula definida pela diretoria:
+  // salário bruto + anuidade CRC (÷12) + ajuda de custo + aux. pós + aux. saúde + VA + VT
+  // + 13º (1/12) + férias (1/12) + 1/3 de férias (1/12)
+  // + encargos de FGTS sobre as provisões (13º+férias+1/3) + encargos de multa do FGTS sobre as provisões.
+  function custoMensalFuncionario(d){
+    const salario = Number(d.salarioBase)||0;
+    const anuidadeCrc = (Number(d.crcValor)||0)/12;
+    const ajudaCusto = Number(d.ajudaCustoValor)||0;
+    const auxPos = Number(d.auxPosValor)||0;
+    const auxSaude = Number(d.auxSaudeValor)||0;
+    const va = Number(d.vaValor)||0;
+    const vt = Number(d.vtValor)||0;
+    const provisao13 = salario/12;
+    const provisaoFerias = salario/12;
+    const provisaoUmTercoFerias = (salario/12)/3;
+    const provisoes = provisao13 + provisaoFerias + provisaoUmTercoFerias;
+    const ep = state.config.encargosPct || {};
+    const encargoFgts = provisoes * ((Number(ep.fgtsProvisoes)||0)/100);
+    const encargoMultaFgts = provisoes * ((Number(ep.multaFgtsProvisoes)||0)/100);
+    return salario + anuidadeCrc + ajudaCusto + auxPos + auxSaude + va + vt + provisoes + encargoFgts + encargoMultaFgts;
+  }
+  function renderDashboard(){
+    const ativos = [...state.funcionarios.values()].filter(f => f.data.status && f.data.status.indexOf('Ativo')===0);
+    const headcount = ativos.length;
+    let folha = 0, massaCompleta = 0;
+    ativos.forEach(f=>{
+      const s = Number(f.data.salarioBase); if(!isNaN(s)) folha += s;
+      massaCompleta += custoMensalFuncionario(f.data);
+    });
+    const custoTotal = massaCompleta;
+    const fat = Number(state.config.faturamentoMensal)||0;
+    const poolAnual = folha*12*(Number(state.config.poolMeritoPct)||0)/100;
+    const poolMensal = poolAnual/12;
+
+    $('kpiHeadcount').textContent = headcount;
+    $('kpiHeadcountSub').textContent = (state.funcionarios.size - headcount) + ' em outros status';
+    $('kpiFolha').textContent = fmtBRL(folha);
+    $('kpiFolhaSub').textContent = fat ? (fmtPct(folha/fat*100) + ' do faturamento') : 'folha bruta, sem encargos';
+    $('kpiCusto').textContent = fmtBRL(custoTotal);
+    $('kpiCustoSub').textContent = (fat ? (fmtPct(custoTotal/fat*100) + ' do faturamento — ') : '') + 'salário + benefícios + provisões + encargos FGTS';
+    $('kpiPool').textContent = fmtBRL(poolMensal);
+    $('kpiPoolSub').textContent = (Number(state.config.poolMeritoPct)||0) + '% da folha bruta anual';
+
+    // chart: headcount por setor
+    const bySetor = {};
+    ativos.forEach(f=>{ const s = f.data.setor || 'Não informado'; bySetor[s] = (bySetor[s]||0)+1; });
+    const setorLabels = Object.keys(bySetor);
+    const setorData = setorLabels.map(k=>bySetor[k]);
+    const c = chartColors();
+    const ctx1 = $('chartSetor').getContext('2d');
+    if(chartSetor) chartSetor.destroy();
+    chartSetor = new Chart(ctx1, {
+      type:'bar',
+      data:{ labels:setorLabels, datasets:[{ label:'Colaboradores', data:setorData, backgroundColor:c.accent, borderRadius:4 }]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{ x:{ grid:{display:false}, ticks:{color:c.muted} }, y:{ beginAtZero:true, ticks:{color:c.muted, precision:0}, grid:{color:c.border} } } }
+    });
+
+    // chart: massa salarial por nivel (salário + provisões + encargos + CRC/12)
+    const byNivel = {};
+    ativos.forEach(f=>{ const n = f.data.nivel || 'Não informado'; byNivel[n]=(byNivel[n]||0)+custoMensalFuncionario(f.data); });
+    const nivelLabels = Object.keys(byNivel);
+    const nivelData = nivelLabels.map(k=>byNivel[k]);
+    const ctx2 = $('chartNivel').getContext('2d');
+    if(chartNivel) chartNivel.destroy();
+    chartNivel = new Chart(ctx2, {
+      type:'bar',
+      data:{ labels:nivelLabels, datasets:[{ label:'Massa salarial c/ encargos', data:nivelData, backgroundColor:'#c9962c', borderRadius:4 }]},
+      options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+        plugins:{legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>fmtBRL(ctx.parsed.x)}}},
+        scales:{ x:{ beginAtZero:true, ticks:{color:c.muted, callback:(v)=>fmtBRL(v)} , grid:{color:c.border}}, y:{ grid:{display:false}, ticks:{color:c.muted} } } }
+    });
+
+    renderAlerts();
+  }
+
+  function renderAlerts(){
+    const win = Number(state.config.intervaloAlertaDias)||60;
+    $('alertWindowNote').textContent = 'janela atual: ' + win + ' dias (ajustável em Parâmetros)';
+    const today = todayISO();
+    const rows = [];
+    const pendentes = [];
+    [...state.funcionarios.values()].forEach(f=>{
+      if(!f.data.status || f.data.status.indexOf('Ativo')!==0) return;
+      if(f.data.dataProximaProgressao){
+        const diasProx = daysBetween(f.data.dataProximaProgressao, today);
+        if(diasProx!=null && diasProx >= -win){
+          rows.push({codigo:f.data.codigo, cargo:f.data.cargo, dias:diasProx, programada:true,
+            severidade: diasProx >= 0 ? 'danger' : 'warn'});
+        }
+        return;
+      }
+      const ref = f.data.dataUltimaProgressao || f.data.dataAdmissao;
+      if(!ref){ pendentes.push(f); return; }
+      const dias = daysBetween(ref, today);
+      if(dias==null) { pendentes.push(f); return; }
+      if(dias >= win){
+        rows.push({codigo:f.data.codigo, cargo:f.data.cargo, dias, severidade: dias >= win*1.5 ? 'danger':'warn'});
+      }
+    });
+    rows.sort((a,b)=>b.dias-a.dias);
+    const list = $('alertList');
+    if(rows.length===0 && pendentes.length===0){
+      list.innerHTML = '<div class="empty">Nenhum alerta no momento.</div>';
+      return;
+    }
+    let html = '';
+    rows.forEach(r=>{
+      const texto = r.programada
+        ? (r.dias >= 0 ? 'progressão programada vencida há '+r.dias+' dia(s)' : 'progressão programada em '+(-r.dias)+' dia(s)')
+        : r.dias+' dias desde a última progressão/admissão — elegível para revisão';
+      html += '<div class="alert-row"><div class="alert-dot '+r.severidade+'"></div><div class="alert-main">'+
+        '<div class="t1">'+r.codigo+' — '+ (r.cargo||'') +'</div>'+
+        '<div class="t2">'+texto+'</div>'+
+        '</div></div>';
+    });
+    if(pendentes.length){
+      html += '<div class="alert-row"><div class="alert-dot warn"></div><div class="alert-main">'+
+        '<div class="t1">'+pendentes.length+' colaborador(es) sem data de admissão/progressão registrada</div>'+
+        '<div class="t2">preencha no Cadastro para habilitar o cálculo de alerta — '+
+        pendentes.map(p=>p.data.codigo).join(', ') + '</div></div></div>';
+    }
+    list.innerHTML = html || '<div class="empty">Nenhum alerta no momento.</div>';
+  }
+
+  // ---------- turnover ----------
+  function monthName(i){
+    return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][i];
+  }
+  function collectMovements(){
+    const moves = [];
+    [...state.funcionarios.values()].forEach(f=>{
+      if(f.data.dataAdmissao){
+        moves.push({data:f.data.dataAdmissao, tipo:'Admissão', codigo:f.data.codigo, cargo:f.data.cargo, setor:f.data.setor});
+      }
+    });
+    state.desligamentos.forEach(d=>{
+      if(d.data.dataSaida){
+        moves.push({data:d.data.dataSaida, tipo:'Desligamento', codigo:d.data.codigo, cargo:d.data.cargo, setor:d.data.setor});
+      }
+    });
+    return moves;
+  }
+  function availableYears(moves){
+    const years = new Set(moves.map(m=> Number(m.data.slice(0,4))).filter(y=>!isNaN(y)));
+    years.add(new Date().getFullYear());
+    return [...years].sort((a,b)=>b-a);
+  }
+  function renderTurnover(){
+    const moves = collectMovements();
+    const years = availableYears(moves);
+    const selAno = $('turAno');
+    const currentAno = state.turnover.ano;
+    if(selAno.options.length !== years.length || !selAno.dataset.filled){
+      selAno.innerHTML = years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+      selAno.dataset.filled = '1';
+    }
+    if(years.includes(currentAno)) selAno.value = String(currentAno);
+    else selAno.value = String(years[0]);
+    $('turMes').value = state.turnover.mes;
+
+    const ano = Number(selAno.value);
+    const mesFiltro = $('turMes').value;
+
+    const entradasPorMes = Array(12).fill(0), saidasPorMes = Array(12).fill(0);
+    moves.forEach(m=>{
+      const d = new Date(m.data+'T00:00:00');
+      if(isNaN(d.getTime()) || d.getFullYear()!==ano) return;
+      const mi = d.getMonth();
+      if(m.tipo==='Admissão') entradasPorMes[mi]++; else saidasPorMes[mi]++;
+    });
+
+    const entradasPeriodo = mesFiltro==='all' ? entradasPorMes.reduce((a,b)=>a+b,0) : entradasPorMes[Number(mesFiltro)];
+    const saidasPeriodo = mesFiltro==='all' ? saidasPorMes.reduce((a,b)=>a+b,0) : saidasPorMes[Number(mesFiltro)];
+    $('kpiEntradas').textContent = entradasPeriodo;
+    $('kpiSaidas').textContent = saidasPeriodo;
+    const headcountAtual = [...state.funcionarios.values()].filter(f=>f.data.status==='Ativo'||f.data.status==='Ativo (PJ)').length;
+    const taxa = headcountAtual ? (saidasPeriodo/headcountAtual*100) : null;
+    $('kpiTurnoverRate').textContent = taxa==null ? '–' : fmtPct(taxa);
+
+    const c = chartColors();
+    const ctx = $('chartTurnover').getContext('2d');
+    if(chartTurnover) chartTurnover.destroy();
+    chartTurnover = new Chart(ctx, {
+      type:'bar',
+      data:{ labels: Array.from({length:12},(_,i)=>monthName(i)),
+        datasets:[
+          { label:'Admissões', data:entradasPorMes, backgroundColor:'#1f6f5c', borderRadius:3 },
+          { label:'Desligamentos', data:saidasPorMes, backgroundColor:'#b42318', borderRadius:3 },
+        ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position:'top', labels:{color:c.ink, boxWidth:12} } },
+        scales:{ x:{ grid:{display:false}, ticks:{color:c.muted} }, y:{ beginAtZero:true, ticks:{color:c.muted, precision:0}, grid:{color:c.border} } } }
+    });
+
+    let filtered = moves.filter(m=>{
+      const d = new Date(m.data+'T00:00:00');
+      if(isNaN(d.getTime()) || d.getFullYear()!==ano) return false;
+      if(mesFiltro!=='all' && d.getMonth()!==Number(mesFiltro)) return false;
+      return true;
+    }).sort((a,b)=> b.data.localeCompare(a.data));
+    const tbody = $('tblMovimentos');
+    if(filtered.length===0){
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma movimentação registrada para o período selecionado.</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(m=>
+        '<tr><td>'+fmtDate(m.data)+'</td><td>'+
+        '<span class="badge '+(m.tipo==='Admissão'?'good':'danger')+'">'+m.tipo+'</span>'+
+        '</td><td>'+m.codigo+'</td><td>'+(m.cargo||'')+'</td><td>'+(m.setor||'')+'</td></tr>'
+      ).join('');
+    }
+  }
+  $('turAno').addEventListener('change', ()=>{ state.turnover.ano = Number($('turAno').value); renderTurnover(); });
+  $('turMes').addEventListener('change', ()=>{ state.turnover.mes = $('turMes').value; renderTurnover(); });
+
+  // ---------- rendering: cadastro ----------
+  function statusBadge(status){
+    const s = status||'—';
+    let cls = 'muted';
+    if(s.indexOf('Ativo')===0) cls='good';
+    else if(s==='Em seleção') cls='warn';
+    else if(s==='Vaga aberta') cls='muted';
+    else if(s==='Demitido') cls='danger';
+    else if(s==='Inativo') cls='danger';
+    return '<span class="badge '+cls+'">'+s+'</span>';
+  }
+  function beneficiosCell(d){
+    const chips = [];
+    if(d.vtValor) chips.push('<span class="badge good">VT '+fmtBRL(d.vtValor)+'</span>');
+    if(d.vaValor) chips.push('<span class="badge good">VA '+fmtBRL(d.vaValor)+'</span>');
+    if(d.crcValor) chips.push('<span class="badge good">CRC '+fmtBRL(d.crcValor)+'</span>');
+    if(d.ajudaCustoValor) chips.push('<span class="badge good">Ajuda custo '+fmtBRL(d.ajudaCustoValor)+'</span>');
+    if(d.auxSaudeValor) chips.push('<span class="badge muted">Saúde '+fmtBRL(d.auxSaudeValor)+'</span>');
+    if(d.auxPosValor) chips.push('<span class="badge muted">Pós '+fmtBRL(d.auxPosValor)+'</span>');
+    return chips.length ? chips.join(' ') : '<span class="note">—</span>';
+  }
+  // Tempo de casa em meses completos, a partir da data de admissão até hoje.
+  function mesesDeCasa(dataAdmissao){
+    if(!dataAdmissao) return null;
+    const ad = new Date(dataAdmissao+'T00:00:00');
+    const hoje = new Date();
+    if(isNaN(ad.getTime())) return null;
+    let meses = (hoje.getFullYear()-ad.getFullYear())*12 + (hoje.getMonth()-ad.getMonth());
+    if(hoje.getDate() < ad.getDate()) meses -= 1;
+    return meses < 0 ? 0 : meses;
+  }
+  function tempoDeCasaCell(d){
+    const meses = mesesDeCasa(d.dataAdmissao);
+    if(meses==null) return '<span class="note">—</span>';
+    const anos = Math.floor(meses/12);
+    const mesesResto = meses % 12;
+    const partes = [];
+    if(anos>0) partes.push(anos + (anos===1 ? ' ano' : ' anos'));
+    partes.push(mesesResto + (mesesResto===1 ? ' mês' : ' meses'));
+    return partes.join(' e ');
+  }
+  function proximaProgressaoCell(d){
+    if(!d.dataProximaProgressao) return '<span class="note">—</span>';
+    const dias = daysBetween(d.dataProximaProgressao, todayISO());
+    const txt = fmtDate(d.dataProximaProgressao);
+    if(dias==null) return txt;
+    if(dias >= 0) return '<span class="badge danger">'+txt+'</span>';
+    if(dias >= -30) return '<span class="badge warn">'+txt+'</span>';
+    return txt;
+  }
+  function progressaoCell(d){
+    const linhas = [];
+    linhas.push('<div style="white-space:nowrap;"><span class="note">Últ.:</span> '+fmtDate(d.dataUltimaProgressao)+'</div>');
+    linhas.push('<div style="white-space:nowrap; margin-top:2px;"><span class="note">Próx.:</span> '+proximaProgressaoCell(d)+'</div>');
+    return linhas.join('');
+  }
+  const selecionados = new Set();
+  function updateSelecaoUI(visibleTotal){
+    $('qtdSelecionados').textContent = selecionados.size;
+    $('btnAplicarLote').disabled = selecionados.size===0;
+    const total = visibleTotal!=null ? visibleTotal : state.funcionarios.size;
+    $('chkSelecionarTodos').checked = total>0 && selecionados.size===total;
+    $('chkSelecionarTodos').indeterminate = selecionados.size>0 && selecionados.size<total;
+  }
+  const camposData = new Set(['dataAdmissao','dataUltimaProgressao']);
+  let sortCadastro = { campo:'codigo', dir:'asc' };
+  function compararFuncionarios(a, b, campo, dir){
+    const mult = dir==='asc' ? 1 : -1;
+    if(campo==='salarioBase'){
+      const va = Number(a.salarioBase)||0, vb = Number(b.salarioBase)||0;
+      return (va-vb)*mult;
+    }
+    if(campo==='custoMensal'){
+      return (custoMensalFuncionario(a)-custoMensalFuncionario(b))*mult;
+    }
+    if(campo==='tempoCasa'){
+      const ma = mesesDeCasa(a.dataAdmissao), mb = mesesDeCasa(b.dataAdmissao);
+      if(ma==null && mb==null) return 0;
+      if(ma==null) return 1*mult;
+      if(mb==null) return -1*mult;
+      return (ma-mb)*mult;
+    }
+    if(camposData.has(campo)){
+      const va = a[campo]||''; const vb = b[campo]||'';
+      if(!va && !vb) return 0;
+      if(!va) return 1*mult; // sem data vai para o fim na ordem crescente
+      if(!vb) return -1*mult;
+      return va.localeCompare(vb)*mult;
+    }
+    const va = (a[campo]||'').toString();
+    const vb = (b[campo]||'').toString();
+    return va.localeCompare(vb, 'pt-BR')*mult;
+  }
+  function atualizarIndicadoresOrdenacao(){
+    document.querySelectorAll('#cadastroHeadRow th.sortable').forEach(th=>{
+      const campo = th.dataset.sort;
+      th.classList.toggle('active', campo===sortCadastro.campo);
+      let arrow = th.querySelector('.arrow');
+      if(!arrow){ arrow = document.createElement('span'); arrow.className='arrow'; th.appendChild(document.createTextNode(' ')); th.appendChild(arrow); }
+      arrow.textContent = campo===sortCadastro.campo ? (sortCadastro.dir==='asc' ? '▲' : '▼') : '▲';
+    });
+  }
+  document.querySelectorAll('#cadastroHeadRow th.sortable').forEach(th=>{
+    th.addEventListener('click', ()=>{
+      const campo = th.dataset.sort;
+      if(sortCadastro.campo===campo){ sortCadastro.dir = sortCadastro.dir==='asc' ? 'desc' : 'asc'; }
+      else { sortCadastro = { campo, dir:'asc' }; }
+      renderFuncionarios();
+    });
+  });
+  function renderFuncionarios(){
+    const tbody = $('tblFuncionarios');
+    [...selecionados].forEach(c=>{ if(!state.funcionarios.has(c)) selecionados.delete(c); });
+    atualizarIndicadoresOrdenacao();
+    if(state.funcionarios.size===0){
+      tbody.innerHTML = '<tr><td colspan="14" class="empty">Nenhum funcionário cadastrado ainda.</td></tr>';
+      updateSelecaoUI(0);
+      return;
+    }
+    const rows = [...state.funcionarios.values()]
+      .sort((a,b)=> compararFuncionarios(a.data, b.data, sortCadastro.campo, sortCadastro.dir));
+    tbody.innerHTML = rows.map(f=>{
+      const d = f.data;
+      const checked = selecionados.has(d.codigo) ? 'checked' : '';
+      return '<tr>'+
+        '<td><input type="checkbox" class="chk-func" data-codigo="'+d.codigo+'" style="width:auto;" '+checked+'></td>'+
+        '<td>'+d.codigo+'</td>'+
+        '<td>'+(d.nome||'<span class="badge muted">[A VERIFICAR]</span>')+'</td>'+
+        '<td>'+(d.setor||'')+'</td>'+
+        '<td>'+(d.cargo||'')+'</td>'+
+        '<td>'+(d.nivel||'')+'</td>'+
+        '<td>'+fmtDate(d.dataAdmissao)+'</td>'+
+        '<td>'+tempoDeCasaCell(d)+'</td>'+
+        '<td>'+fmtBRL(d.salarioBase)+'</td>'+
+        '<td>'+progressaoCell(d)+'</td>'+
+        '<td>'+statusBadge(d.status)+'</td>'+
+        '<td>'+beneficiosCell(d)+'</td>'+
+        '<td>'+fmtBRL(custoMensalFuncionario(d))+'</td>'+
+        '<td><button class="link-btn" data-edit="'+d.codigo+'">editar</button></td>'+
+        '</tr>';
+    }).join('');
+    tbody.querySelectorAll('[data-edit]').forEach(btn=>{
+      btn.addEventListener('click', ()=> openFuncionarioModal(btn.dataset.edit));
+    });
+    tbody.querySelectorAll('.chk-func').forEach(chk=>{
+      chk.addEventListener('change', ()=>{
+        if(chk.checked) selecionados.add(chk.dataset.codigo); else selecionados.delete(chk.dataset.codigo);
+        updateSelecaoUI(rows.length);
+      });
+    });
+    updateSelecaoUI(rows.length);
+  }
+  $('chkSelecionarTodos').addEventListener('change', (e)=>{
+    if(e.target.checked){ [...state.funcionarios.values()].forEach(f=>selecionados.add(f.data.codigo)); }
+    else { selecionados.clear(); }
+    renderFuncionarios();
+  });
+
+  function nomeFuncionario(codigo){
+    const f = state.funcionarios.get(codigo);
+    return f && f.data && f.data.nome ? f.data.nome : null;
+  }
+  function nomeOuCodigo(codigo){
+    const nome = nomeFuncionario(codigo);
+    return nome ? nome + ' (' + codigo + ')' : codigo + ' — [A VERIFICAR]';
+  }
+  function fillFuncionarioSelects(){
+    const codes = [...state.funcionarios.values()]
+      .filter(f=> f.data.status!=='Demitido' && f.data.status!=='Vaga aberta')
+      .map(f=>f.data.codigo).sort();
+    const sortedByNome = [...codes].sort((a,b)=> nomeOuCodigo(a).localeCompare(nomeOuCodigo(b), 'pt-BR'));
+    ['avCodigo','prCodigo'].forEach(id=>{
+      const sel = $(id); const current = sel.value;
+      sel.innerHTML = sortedByNome.map(c=>'<option value="'+c+'">'+nomeOuCodigo(c)+'</option>').join('');
+      if(codes.includes(current)) sel.value = current;
+    });
+  }
+
+  function toggleDesligamentoFields(){
+    $('fDesligamentoFields').style.display = ($('fStatus').value === 'Demitido') ? 'block' : 'none';
+  }
+  function openFuncionarioModal(codigo){
+    resetBotaoExcluir();
+    const isNew = !codigo;
+    $('modalTitle').textContent = isNew ? 'Novo funcionário' : 'Editar ' + codigo;
+    $('fCodigoOriginal').value = codigo||'';
+    $('fCodigo').value = codigo||'';
+    $('fCodigo').disabled = !isNew;
+    $('btnExcluirFuncionario').style.display = isNew ? 'none':'inline-block';
+    if(!isNew){
+      const d = state.funcionarios.get(codigo).data;
+      $('fNome').value = d.nome||'';
+      $('fSetor').value = d.setor||'';
+      $('fCargo').value = d.cargo||'';
+      $('fNivel').value = d.nivel||'Analista';
+      $('fStatus').value = d.status||'Ativo';
+      $('fAdmissao').value = d.dataAdmissao||'';
+      $('fSalario').value = d.salarioBase!=null ? d.salarioBase : '';
+      $('fUltimaProgressao').value = d.dataUltimaProgressao||'';
+      $('fProximaProgressao').value = d.dataProximaProgressao||'';
+      $('fVT').value = d.vtValor!=null ? d.vtValor : '';
+      $('fVA').value = d.vaValor!=null ? d.vaValor : '';
+      $('fCRC').value = d.crcValor!=null ? d.crcValor : '';
+      $('fAjudaCusto').value = d.ajudaCustoValor!=null ? d.ajudaCustoValor : '';
+      $('fAuxSaude').value = d.auxSaudeValor!=null ? d.auxSaudeValor : '';
+      $('fAuxPos').value = d.auxPosValor!=null ? d.auxPosValor : '';
+      $('fObs').value = d.observacoes||'';
+      $('fDataSaida').value = d.dataSaida||'';
+      $('fMotivoSaida').value = d.motivoSaida||'';
+      $('fTipoSaida').value = d.tipoSaida||'Voluntária';
+    } else {
+      ['fNome','fSetor','fCargo','fAdmissao','fSalario','fUltimaProgressao','fProximaProgressao','fVT','fVA','fCRC','fAjudaCusto','fAuxSaude','fAuxPos','fObs','fDataSaida','fMotivoSaida'].forEach(id=>$(id).value='');
+      $('fNivel').value='Analista'; $('fStatus').value='Ativo'; $('fTipoSaida').value='Voluntária';
+    }
+    updateBeneficioNotes();
+    toggleDesligamentoFields();
+    $('modalBackdrop').classList.add('open');
+  }
+  function updateBeneficioNotes(){
+    const pol = state.config.beneficiosPolitica || {};
+    const sLim = pol.auxSaudeLimite, sPct = pol.auxSaudePct;
+    const pLim = pol.auxPosLimite, pPct = pol.auxPosPct;
+    $('fAuxSaudeNote').textContent = 'Política: '+(sPct??'–')+'% do plano, limitado a '+fmtBRL(sLim);
+    $('fAuxPosNote').textContent = 'Política: '+(pPct??'–')+'% do curso, limitado a '+fmtBRL(pLim);
+    const vS = Number($('fAuxSaude').value), vP = Number($('fAuxPos').value);
+    $('fAuxSaudeNote').className = 'note' + (sLim!=null && vS>sLim ? ' bad-note':'');
+    $('fAuxPosNote').className = 'note' + (pLim!=null && vP>pLim ? ' bad-note':'');
+    if(sLim!=null && vS>sLim) $('fAuxSaudeNote').style.color='var(--danger)'; else $('fAuxSaudeNote').style.color='';
+    if(pLim!=null && vP>pLim) $('fAuxPosNote').style.color='var(--danger)'; else $('fAuxPosNote').style.color='';
+  }
+  ['fAuxSaude','fAuxPos'].forEach(id=>$(id).addEventListener('input', updateBeneficioNotes));
+  $('fStatus').addEventListener('change', toggleDesligamentoFields);
+  $('btnNovoFuncionario').addEventListener('click', ()=>openFuncionarioModal(null));
+  $('btnCancelarFuncionario').addEventListener('click', ()=> $('modalBackdrop').classList.remove('open'));
+  $('modalBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalBackdrop') $('modalBackdrop').classList.remove('open'); });
+
+  // ---------- aplicar benefícios em lote ----------
+  const loteCampos = [
+    {chk:'loteVTon', inp:'loteVT', campo:'vtValor'},
+    {chk:'loteVAon', inp:'loteVA', campo:'vaValor'},
+    {chk:'loteAuxSaudeOn', inp:'loteAuxSaude', campo:'auxSaudeValor'},
+    {chk:'loteAuxPosOn', inp:'loteAuxPos', campo:'auxPosValor'},
+    {chk:'loteCRCon', inp:'loteCRC', campo:'crcValor'},
+    {chk:'loteAjudaCustoOn', inp:'loteAjudaCusto', campo:'ajudaCustoValor'},
+  ];
+  loteCampos.forEach(lc=>{
+    $(lc.chk).addEventListener('change', ()=>{ $(lc.inp).disabled = !$(lc.chk).checked; });
+  });
+  $('btnAplicarLote').addEventListener('click', ()=>{
+    if(selecionados.size===0) return;
+    $('loteContagem').textContent = selecionados.size;
+    $('formLote').reset();
+    loteCampos.forEach(lc=>{ $(lc.inp).disabled = true; });
+    $('modalLoteBackdrop').classList.add('open');
+  });
+  $('btnCancelarLote').addEventListener('click', ()=> $('modalLoteBackdrop').classList.remove('open'));
+  $('modalLoteBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalLoteBackdrop') $('modalLoteBackdrop').classList.remove('open'); });
+
+  $('formLote').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    const ativos = loteCampos.filter(lc=>$(lc.chk).checked);
+    if(ativos.length===0){ toast('Marque ao menos um benefício para aplicar.'); return; }
+    const patch = {};
+    ativos.forEach(lc=>{ patch[lc.campo] = $(lc.inp).value ? Number($(lc.inp).value) : null; });
+    const codigos = [...selecionados];
+    try{
+      await Promise.all(codigos.map(cod => db.doc('funcionarios/'+cod).update(patch)));
+      $('modalLoteBackdrop').classList.remove('open');
+      toast('Benefícios aplicados a ' + codigos.length + ' funcionário(s).');
+    }catch(err){ toast('Erro ao aplicar em lote: '+(err&&err.message||err)); }
+  });
+
+  $('formFuncionario').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    const original = $('fCodigoOriginal').value;
+    const codigo = $('fCodigo').value.trim();
+    if(!codigo){ toast('Informe o código.'); return; }
+    const novoStatus = $('fStatus').value;
+    const existing = original && state.funcionarios.get(original);
+    const statusAnterior = existing ? (existing.data.status||'') : '';
+    const data = {
+      codigo, nome: $('fNome').value.trim() || null, setor: $('fSetor').value.trim(), cargo: $('fCargo').value.trim(),
+      nivel: $('fNivel').value, status: novoStatus,
+      dataAdmissao: $('fAdmissao').value || null,
+      salarioBase: $('fSalario').value ? Number($('fSalario').value) : null,
+      vtValor: $('fVT').value ? Number($('fVT').value) : null,
+      vaValor: $('fVA').value ? Number($('fVA').value) : null,
+      crcValor: $('fCRC').value ? Number($('fCRC').value) : null,
+      ajudaCustoValor: $('fAjudaCusto').value ? Number($('fAjudaCusto').value) : null,
+      auxSaudeValor: $('fAuxSaude').value ? Number($('fAuxSaude').value) : null,
+      auxPosValor: $('fAuxPos').value ? Number($('fAuxPos').value) : null,
+      observacoes: $('fObs').value.trim() || null,
+      dataUltimaProgressao: $('fUltimaProgressao').value || null,
+      dataProximaProgressao: $('fProximaProgressao').value || null,
+      dataSaida: novoStatus==='Demitido' ? ($('fDataSaida').value || null) : null,
+      motivoSaida: novoStatus==='Demitido' ? ($('fMotivoSaida').value.trim() || null) : null,
+      tipoSaida: novoStatus==='Demitido' ? $('fTipoSaida').value : null,
+    };
+    try{
+      if(existing){
+        await db.doc('funcionarios/'+original).set(data);
+      } else {
+        await db.doc('funcionarios/'+codigo).set(data);
+      }
+      if(novoStatus==='Demitido' && statusAnterior!=='Demitido' && data.dataSaida){
+        const demId = 'dem_' + codigo + '_' + Date.now().toString(36);
+        await db.doc('desligamentos/'+demId).set({
+          codigo, setor: data.setor, cargo: data.cargo, nivel: data.nivel,
+          dataSaida: data.dataSaida, motivo: data.motivoSaida, tipo: data.tipoSaida,
+          salarioNaSaida: data.salarioBase,
+        });
+      }
+      $('modalBackdrop').classList.remove('open');
+      toast('Funcionário salvo.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+  let confirmandoExclusao = false;
+  let confirmExclusaoTimeout = null;
+  function resetBotaoExcluir(){
+    confirmandoExclusao = false;
+    if(confirmExclusaoTimeout){ clearTimeout(confirmExclusaoTimeout); confirmExclusaoTimeout = null; }
+    const btn = $('btnExcluirFuncionario');
+    btn.textContent = 'Excluir';
+    btn.classList.remove('danger');
+    btn.classList.add('ghost');
+  }
+  $('btnExcluirFuncionario').addEventListener('click', async ()=>{
+    if(!requireWrite()) return;
+    const codigo = $('fCodigoOriginal').value;
+    if(!codigo) return;
+    if(!confirmandoExclusao){
+      confirmandoExclusao = true;
+      const btn = $('btnExcluirFuncionario');
+      btn.textContent = 'Confirmar exclusão de ' + codigo + '?';
+      btn.classList.remove('ghost');
+      btn.classList.add('danger');
+      confirmExclusaoTimeout = setTimeout(resetBotaoExcluir, 4000);
+      return;
+    }
+    resetBotaoExcluir();
+    try{
+      await db.doc('funcionarios/'+codigo).delete();
+      $('modalBackdrop').classList.remove('open');
+      toast('Funcionário excluído.');
+    }catch(err){ toast('Erro ao excluir: '+(err&&err.message||err)); }
+  });
+
+  // ---------- avaliação ----------
+  function computeNota(scores, pesos){
+    const vals = [scores.tecnica, scores.produtividade, scores.qualidade, scores.prazos, scores.equipe];
+    if(vals.some(v=>v==null || isNaN(v))) return null;
+    return scores.tecnica*pesos.tecnica/100 + scores.produtividade*pesos.produtividade/100 +
+           scores.qualidade*pesos.qualidade/100 + scores.prazos*pesos.prazos/100 + scores.equipe*pesos.equipe/100;
+  }
+  function classificar(nota){
+    if(nota==null) return {classificacao:'', elegivel:''};
+    if(nota>=9) return {classificacao:'Excelente', elegivel:'Sim'};
+    if(nota>=7) return {classificacao:'Bom', elegivel:'Sim'};
+    if(nota>=5) return {classificacao:'Regular', elegivel:'Não'};
+    return {classificacao:'Abaixo do esperado', elegivel:'Não'};
+  }
+  function previewNota(){
+    const scores = { tecnica:Number($('avTec').value), produtividade:Number($('avProd').value),
+      qualidade:Number($('avQual').value), prazos:Number($('avPrazo').value), equipe:Number($('avEquipe').value) };
+    const nota = computeNota(scores, state.config.pesos);
+    $('avNotaPreview').textContent = nota==null ? 'Preencha as cinco notas para calcular a nota final ponderada.' :
+      'Nota final ponderada: ' + nota.toFixed(2) + ' — ' + classificar(nota).classificacao;
+  }
+  ['avTec','avProd','avQual','avPrazo','avEquipe'].forEach(id=> $(id).addEventListener('input', previewNota));
+
+  $('formAvaliacao').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    const scores = { tecnica:Number($('avTec').value), produtividade:Number($('avProd').value),
+      qualidade:Number($('avQual').value), prazos:Number($('avPrazo').value), equipe:Number($('avEquipe').value) };
+    const nota = computeNota(scores, state.config.pesos);
+    const cls = classificar(nota);
+    const id = 'av_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    const data = {
+      codigo: $('avCodigo').value, periodo: $('avPeriodo').value.trim(), avaliador: $('avAvaliador').value.trim(),
+      scores, notaFinal: nota, classificacao: cls.classificacao, elegivel: cls.elegivel,
+      criadoEm: todayISO(),
+    };
+    try{
+      await db.doc('avaliacoes/'+id).set(data);
+      $('formAvaliacao').reset();
+      $('avNotaPreview').textContent='';
+      toast('Avaliação registrada.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  function renderAvaliacoes(){
+    const tbody = $('tblAvaliacoes');
+    if(state.avaliacoes.length===0){ tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma avaliação registrada ainda.</td></tr>'; return; }
+    const rows = [...state.avaliacoes].sort((a,b)=> (b.data.criadoEm||'').localeCompare(a.data.criadoEm||''));
+    tbody.innerHTML = rows.map(r=>{
+      const d = r.data;
+      const notaTxt = d.notaFinal==null ? '[A VERIFICAR]' : Number(d.notaFinal).toFixed(2);
+      return '<tr><td>'+nomeOuCodigo(d.codigo)+'</td><td>'+(d.periodo||'')+'</td><td>'+notaTxt+'</td>'+
+        '<td>'+(d.classificacao||'')+'</td><td>'+(d.elegivel||'')+'</td></tr>';
+    }).join('');
+  }
+
+  // ---------- progressão ----------
+  function previewReajuste(){
+    const ant = Number($('prSalAnt').value), novo = Number($('prSalNovo').value);
+    if(!ant || !novo){ $('prReajustePreview').textContent=''; return; }
+    const pct = (novo-ant)/ant*100;
+    $('prReajustePreview').textContent = 'Reajuste: ' + fmtPct(pct);
+  }
+  ['prSalAnt','prSalNovo'].forEach(id=>$(id).addEventListener('input', previewReajuste));
+
+  $('formProgressao').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    const codigo = $('prCodigo').value;
+    if(!codigo){ toast('Cadastre um funcionário primeiro.'); return; }
+    const ant = Number($('prSalAnt').value), novo = Number($('prSalNovo').value);
+    const pct = ant ? (novo-ant)/ant*100 : null;
+    const id = 'pr_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    const data = {
+      codigo, cargoAnterior: $('prCargoAnt').value.trim(), cargoNovo: $('prCargoNovo').value.trim(),
+      tipo: $('prTipo').value, data: $('prData').value, salarioAnterior: ant, salarioNovo: novo,
+      pctReajuste: pct, observacoes: $('prObs').value.trim() || null,
+    };
+    try{
+      const existing = state.funcionarios.get(codigo);
+      await db.doc('progressoes/'+id).set(data);
+      if(existing){
+        await db.doc('funcionarios/'+codigo).update({
+          cargo: data.cargoNovo, salarioBase: novo, dataUltimaProgressao: data.data, dataProximaProgressao: null, nivel: existing.data.nivel,
+        });
+      }
+      $('formProgressao').reset();
+      $('prReajustePreview').textContent='';
+      toast('Progressão registrada e cadastro atualizado.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  function renderProgressoes(){
+    const tbody = $('tblProgressoes');
+    if(state.progressoes.length===0){ tbody.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma progressão registrada ainda.</td></tr>'; return; }
+    const rows = [...state.progressoes].sort((a,b)=> (b.data.data||'').localeCompare(a.data.data||''));
+    tbody.innerHTML = rows.map(r=>{
+      const d = r.data;
+      return '<tr><td>'+nomeOuCodigo(d.codigo)+'</td><td>'+(d.cargoAnterior||'')+'</td><td>'+(d.cargoNovo||'')+'</td>'+
+        '<td>'+(d.tipo||'')+'</td><td>'+fmtDate(d.data)+'</td><td>'+fmtPct(d.pctReajuste)+'</td></tr>';
+    }).join('');
+  }
+
+  // ---------- parâmetros ----------
+  function renderParametros(){
+    $('pFaturamento').value = state.config.faturamentoMensal ?? '';
+    $('pPool').value = state.config.poolMeritoPct ?? '';
+    $('pAlerta').value = state.config.intervaloAlertaDias ?? '';
+    const p = state.config.pesos || {};
+    $('wTec').value = p.tecnica ?? ''; $('wProd').value = p.produtividade ?? '';
+    $('wQual').value = p.qualidade ?? ''; $('wPrazo').value = p.prazos ?? ''; $('wEquipe').value = p.equipe ?? '';
+    updateWeightsTotal();
+    const bp = state.config.beneficiosPolitica || {};
+    $('polAuxSaudePct').value = bp.auxSaudePct ?? '';
+    $('polAuxSaudeLimite').value = bp.auxSaudeLimite ?? '';
+    $('polAuxPosPct').value = bp.auxPosPct ?? '';
+    $('polAuxPosLimite').value = bp.auxPosLimite ?? '';
+    const ep = state.config.encargosPct || {};
+    $('eFgtsProv').value = ep.fgtsProvisoes ?? '';
+    $('eMultaFgtsProv').value = ep.multaFgtsProvisoes ?? '';
+    renderPiso();
+  }
+  function updateWeightsTotal(){
+    const vals = ['wTec','wProd','wQual','wPrazo','wEquipe'].map(id=>Number($(id).value)||0);
+    const total = vals.reduce((a,b)=>a+b,0);
+    const el = $('weightsTotal');
+    el.textContent = 'Total: ' + total + '%';
+    el.className = 'weights-total ' + (total===100 ? 'ok':'bad');
+  }
+  ['wTec','wProd','wQual','wPrazo','wEquipe'].forEach(id=>$(id).addEventListener('input', updateWeightsTotal));
+
+  $('formParamsFin').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    try{
+      await db.doc('config/parametros').update({
+        faturamentoMensal: Number($('pFaturamento').value),
+        poolMeritoPct: Number($('pPool').value),
+        intervaloAlertaDias: Number($('pAlerta').value),
+      });
+      toast('Parâmetros financeiros salvos.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  $('formBeneficiosPolitica').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    try{
+      await db.doc('config/parametros').update({
+        beneficiosPolitica: {
+          auxSaudePct: Number($('polAuxSaudePct').value),
+          auxSaudeLimite: Number($('polAuxSaudeLimite').value),
+          auxPosPct: Number($('polAuxPosPct').value),
+          auxPosLimite: Number($('polAuxPosLimite').value),
+        }
+      });
+      toast('Política de benefícios salva.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  $('formEncargos').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    try{
+      await db.doc('config/parametros').update({
+        encargosPct: {
+          fgtsProvisoes: Number($('eFgtsProv').value),
+          multaFgtsProvisoes: Number($('eMultaFgtsProv').value),
+        }
+      });
+      toast('Encargos e provisões salvos.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  $('formPesos').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!requireWrite()) return;
+    const pesos = { tecnica:Number($('wTec').value), produtividade:Number($('wProd').value),
+      qualidade:Number($('wQual').value), prazos:Number($('wPrazo').value), equipe:Number($('wEquipe').value) };
+    const total = pesos.tecnica+pesos.produtividade+pesos.qualidade+pesos.prazos+pesos.equipe;
+    if(total!==100){ toast('Os pesos devem somar 100%. Total atual: '+total+'%.'); return; }
+    try{
+      await db.doc('config/parametros').update({ pesos });
+      toast('Pesos de avaliação salvos.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  function renderPiso(){
+    const piso = state.config.piso || {};
+    const keys = Object.keys(piso);
+    const el = $('pisoList');
+    if(keys.length===0){ el.innerHTML = '<div class="empty">Nenhum piso cadastrado.</div>'; return; }
+    el.innerHTML = keys.map((k,i)=>
+      '<div class="piso-row"><label style="margin:0;">'+k+'</label>'+
+      '<input data-piso-key="'+k+'" type="number" step="0.01" value="'+(piso[k]??'')+'"></div>'
+    ).join('');
+  }
+  $('btnSalvarPiso').addEventListener('click', async ()=>{
+    if(!requireWrite()) return;
+    const piso = {};
+    document.querySelectorAll('[data-piso-key]').forEach(inp=>{ piso[inp.dataset.pisoKey] = Number(inp.value)||0; });
+    try{
+      await db.doc('config/parametros').update({ piso });
+      toast('Piso salarial salvo.');
+    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
+  });
+
+  function requireWrite(){
+    if(!db){ toast('Sem conexão com os dados.'); return false; }
+    if(!canWrite){ toast('Faça login para editar.'); return false; }
+    return true;
+  }
+
+  // ---------- conexão / assinaturas ----------
+  function setStatus(ok, text){
+    const pill = $('statusPill');
+    pill.classList.remove('ok','off');
+    if(ok===true) pill.classList.add('ok'); else if(ok===false) pill.classList.add('off');
+    $('statusText').textContent = text;
+  }
+
+  function renderAll(){
+    renderDashboard();
+    renderFuncionarios();
+    fillFuncionarioSelects();
+    renderAvaliacoes();
+    renderProgressoes();
+    renderParametros();
+    renderTurnover();
+  }
+
+  let assinaturasAtivas = false;
+  function iniciarAssinaturas(){
+    if(assinaturasAtivas) return;
+    assinaturasAtivas = true;
+    db = { doc: makeDocRef, collection: makeCollectionRef };
+
+    // config
+    try{
+      const cfgRef = db.doc('config/parametros');
+      cfgRef.onSnapshot((snap)=>{
+        const docN = normDoc(snap);
+        if(docN && docN.data){
+          state.config = Object.assign({}, state.config, docN.data, {
+            pesos: Object.assign({}, state.config.pesos, docN.data.pesos||{}),
+            piso: Object.assign({}, state.config.piso, docN.data.piso||{}),
+            beneficiosPolitica: Object.assign({}, state.config.beneficiosPolitica, docN.data.beneficiosPolitica||{}),
+            encargosPct: Object.assign({}, state.config.encargosPct, docN.data.encargosPct||{}),
+          });
+        }
+        renderAll();
+      }, (err)=> console.warn('config onSnapshot', err));
+    }catch(err){ console.warn('config load', err); }
+
+    // funcionarios
+    try{
+      db.collection('funcionarios').onSnapshot((snap)=>{
+        state.funcionarios = new Map();
+        normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
+        renderAll();
+      }, (err)=> console.warn('funcionarios onSnapshot', err));
+    }catch(err){ console.warn('funcionarios load', err); }
+
+    // progressoes
+    try{
+      db.collection('progressoes').onSnapshot((snap)=>{ state.progressoes = normDocs(snap); renderAll(); },
+        (err)=> console.warn('progressoes onSnapshot', err));
+    }catch(err){ console.warn('progressoes load', err); }
+
+    // avaliacoes
+    try{
+      db.collection('avaliacoes').onSnapshot((snap)=>{ state.avaliacoes = normDocs(snap); renderAll(); },
+        (err)=> console.warn('avaliacoes onSnapshot', err));
+    }catch(err){ console.warn('avaliacoes load', err); }
+
+    // desligamentos
+    try{
+      db.collection('desligamentos').onSnapshot((snap)=>{ state.desligamentos = normDocs(snap); renderAll(); },
+        (err)=> console.warn('desligamentos onSnapshot', err));
+    }catch(err){ console.warn('desligamentos load', err); }
+  }
+
+  $('formLogin').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    $('loginErro').textContent = '';
+    try{
+      await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginSenha').value);
+    }catch(err){
+      $('loginErro').textContent = 'E-mail ou senha inválidos.';
+    }
+  });
+  $('btnSair').addEventListener('click', ()=>{ signOut(auth); });
+
+  onAuthStateChanged(auth, (user)=>{
+    if(user){
+      canWrite = true;
+      $('loginBackdrop').classList.remove('open');
+      $('btnSair').style.display = 'inline-block';
+      setStatus(true, 'conectado como ' + user.email);
+      iniciarAssinaturas();
+    } else {
+      canWrite = false;
+      db = null;
+      $('loginBackdrop').classList.add('open');
+      $('btnSair').style.display = 'none';
+      setStatus(false, 'não autenticado');
+    }
+  });
+
+  showView(location.hash.slice(1) || 'dashboard');
+  renderAll();
+</script>
+</body>
+</html>
