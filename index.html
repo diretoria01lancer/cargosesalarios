@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
     /* paleta: ledger verde sobre papel, acento ouro-sinalizador */
@@ -77,8 +78,7 @@
   .status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
   .status-pill.ok .status-dot{background:var(--good);}
   .status-pill.off .status-dot{background:var(--danger);}
-  #btnSair{display:none;}
-  main{flex:1; padding:20px; max-width:1180px; width:100%; margin:0 auto;}
+  main{flex:1; padding:20px; max-width:1480px; width:100%; margin:0 auto;}
   section.view{display:none;}
   section.view.active{display:block;}
   .grid{display:grid; gap:16px;}
@@ -101,17 +101,19 @@
   .pill-btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--border);}
   .pill-btn.danger{background:var(--danger); color:#fff; border:1px solid var(--danger);}
   .pill-btn:disabled{opacity:.5; cursor:not-allowed;}
-  table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:auto;}
-  th,td{text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:top; word-break:break-word;}
-  th{color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.02em; position:sticky; top:0; background:var(--surface); white-space:nowrap;}
+  table{width:100%; border-collapse:collapse; font-size:12px; table-layout:auto;}
+  th,td{text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:middle; white-space:normal; word-break:normal; overflow-wrap:normal; hyphens:none;}
+  td.wrap-cell{white-space:normal;}
+  th{color:var(--muted); font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:.02em; position:sticky; top:0; background:var(--surface); white-space:normal; line-height:1.25;}
   th.sortable{cursor:pointer; user-select:none;}
   th.sortable:hover{color:var(--ink);}
   th.sortable .arrow{display:inline-block; width:10px; opacity:.5;}
   th.sortable.active .arrow{opacity:1;}
-  tr:hover td{background:var(--surface-2);}
+  tbody tr:nth-child(even) td{background:var(--surface-2);}
+  tr:hover td{background:var(--accent-weak) !important;}
   .table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px;}
-  .table-wrap table{min-width:720px;}
-  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600;}
+  .table-wrap table{min-width:0; width:100%;}
+  .badge{display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap;}
   .badge.good{background:var(--good-weak); color:var(--good);}
   .badge.warn{background:var(--warn-weak); color:var(--warn);}
   .badge.danger{background:var(--danger-weak); color:var(--danger);}
@@ -147,7 +149,8 @@
   .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:18px;}
   .chip-row{display:flex; gap:8px; flex-wrap:wrap;}
   .note{font-size:12.5px; color:var(--muted); line-height:1.5;}
-  .link-btn{background:none;border:none;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;padding:0;}
+  .link-btn{background:none;border:1px solid transparent;color:var(--accent);font-weight:600;font-size:12px;cursor:pointer;padding:4px 9px;border-radius:7px;white-space:nowrap;}
+  .link-btn:hover{background:var(--accent-weak); border-color:var(--accent);}
   .link-btn.danger{color:var(--danger);}
   .chart-box{position:relative; height:230px;}
   .toast{
@@ -162,30 +165,16 @@
   footer{padding:18px 20px; text-align:center; color:var(--muted); font-size:12px;}
   .piso-row{display:grid; grid-template-columns:1fr 140px; gap:10px; align-items:center; padding:6px 0;}
   .piso-row label{margin:0;}
-  #loginBackdrop{position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; z-index:100; padding:20px;}
-  #loginBackdrop.open{display:flex;}
-  .login-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:28px 26px; max-width:380px; width:100%;}
-  .login-card h1{font-size:20px; margin-bottom:4px;}
-  .login-card .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
-  #loginErro{color:var(--danger); font-size:12.5px; min-height:16px; margin-bottom:8px;}
+  #bannerForaClaude{
+    display:none; background:var(--warn-weak); color:var(--warn); border-bottom:1px solid var(--border);
+    padding:10px 20px; font-size:13.5px; font-weight:600; text-align:center;
+  }
+  #bannerForaClaude a{ color:var(--warn); text-decoration:underline; }
 </style>
 </head>
 <body>
 
-<div id="loginBackdrop">
-  <div class="login-card">
-    <h1>Lancer — Cargos, Salários e Progressão</h1>
-    <div class="sub">Acesso restrito. Entre com a conta cadastrada no Firebase Authentication.</div>
-    <form id="formLogin">
-      <div class="field"><label>E-mail</label><input id="loginEmail" type="email" required autocomplete="username"></div>
-      <div class="field"><label>Senha</label><input id="loginSenha" type="password" required autocomplete="current-password"></div>
-      <div id="loginErro"></div>
-      <button class="pill-btn" type="submit" style="width:100%;">Entrar</button>
-    </form>
-    <div class="note" style="margin-top:14px;">Não há cadastro de novas contas por aqui — usuários são criados diretamente no console do Firebase (Authentication → Users).</div>
-  </div>
-</div>
-
+<div id="bannerForaClaude">Esta janela está sem conexão com os dados — provavelmente está sendo vista dentro de um painel incorporado, sem o ambiente completo do claude.ai. Abra <a href="https://claude.ai/artifact/Mv65fUUbzMfj3qhD4EhAJ5" target="_blank" rel="noopener">o artefato neste link</a> para visualizar e editar os dados.</div>
 <div class="topbar">
   <div class="brand">
     <span class="mark">Lancer</span>
@@ -198,7 +187,6 @@
     <div class="tab" data-view="progressao">Progressão</div>
     <div class="tab" data-view="parametros">Parâmetros</div>
   </div>
-  <button class="pill-btn ghost" id="btnSair" style="margin-left:8px;">Sair</button>
   <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">conectando…</span></div>
 </div>
 
@@ -231,6 +219,17 @@
         <span class="note" id="alertWindowNote"></span>
       </div>
       <div id="alertList"><div class="empty">Carregando…</div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="section-title">
+        <h2>Próximas progressões</h2>
+        <span class="note">por data prevista ou estimada — vermelho: vencida · laranja: até 30 dias · verde: programada · cinza: estimada</span>
+      </div>
+      <div class="chart-box" style="height:320px;">
+        <canvas id="chartProgressoes"></canvas>
+        <div class="empty" id="progressoesEmpty" style="display:none;">Nenhuma progressão prevista ou estimada no momento.</div>
+      </div>
     </div>
 
     <div class="card" style="margin-top:18px;">
@@ -270,6 +269,8 @@
       <h2>Cadastro de funcionários</h2>
       <div class="chip-row">
         <button class="pill-btn secondary" id="btnAplicarLote" disabled>Aplicar benefícios em lote (<span id="qtdSelecionados">0</span>)</button>
+        <button class="pill-btn secondary" id="btnImportarPlanilha">Importar planilha</button>
+        <input type="file" id="inputImportarPlanilha" accept=".xlsx,.xls" style="display:none">
         <button class="pill-btn" id="btnNovoFuncionario">+ Novo funcionário</button>
       </div>
     </div>
@@ -289,7 +290,7 @@
             <th class="sortable" data-sort="dataUltimaProgressao">Progressão</th>
             <th class="sortable" data-sort="status">Status</th>
             <th>Benefícios</th>
-            <th class="sortable" data-sort="custoMensal">Custo mensal total</th><th></th>
+            <th class="sortable" data-sort="custoMensal">Custo mensal total</th><th>Ações</th>
           </tr>
         </thead>
         <tbody id="tblFuncionarios"><tr><td colspan="14" class="empty">Carregando…</td></tr></tbody>
@@ -436,7 +437,7 @@
 
 </main>
 
-<footer>Dados confidenciais da Lancer Contadores Associados — acesso restrito a usuários autenticados.</footer>
+<footer>Dados confidenciais da Lancer Contadores Associados — acesso restrito a administradores do artefato.</footer>
 
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal">
@@ -444,7 +445,7 @@
     <form id="formFuncionario">
       <input type="hidden" id="fCodigoOriginal">
       <div class="field-row">
-        <div class="field"><label>Código</label><input id="fCodigo" required></div>
+        <div class="field"><label>Código</label><input id="fCodigo" required><div class="note" id="fCodigoNote" style="margin-top:4px;"></div></div>
         <div class="field"><label>Nome do colaborador</label><input id="fNome" placeholder="[A VERIFICAR]"></div>
       </div>
       <div class="field"><label>Setor</label><input id="fSetor" required></div>
@@ -493,6 +494,15 @@
         </div>
       </div>
       <div class="field"><label>Observações</label><textarea id="fObs" rows="2"></textarea></div>
+      <div id="historicoSalarialWrap" style="display:none; border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
+        <label style="margin-bottom:8px;">Histórico de salários</label>
+        <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Data</th><th>Cargo</th><th>Salário</th><th>Tipo</th><th>Reajuste</th></tr></thead>
+            <tbody id="tblHistoricoSalarial"></tbody>
+          </table>
+        </div>
+      </div>
       <div id="fDesligamentoFields" style="display:none; border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
         <div class="field-row">
           <div class="field"><label>Data de saída</label><input id="fDataSaida" type="date"></div>
@@ -548,52 +558,29 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="modalImportBackdrop">
+  <div class="modal" style="max-width:720px;">
+    <h3>Importar planilha de funcionários</h3>
+    <p class="note" id="importResumo" style="margin-bottom:12px;">Selecione um arquivo .xlsx para ver a prévia.</p>
+    <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>Linha</th><th>Código</th><th>Nome</th><th>Situação</th></tr></thead>
+        <tbody id="tblImportPreview"><tr><td colspan="4" class="empty">Nenhuma linha lida ainda.</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px;">A importação cria funcionários novos e sobrescreve por completo o cadastro de códigos já existentes. Linhas com problema são ignoradas.</p>
+    <div class="modal-actions">
+      <button type="button" class="pill-btn secondary" id="btnCancelarImportacao">Cancelar</button>
+      <button type="button" class="pill-btn" id="btnConfirmarImportacao" disabled>Confirmar importação</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script type="module">
-  // ---------- Firebase ----------
-  // Preencha com os valores do seu projeto Firebase (Configurações do projeto > Seus apps > SDK setup).
-  // Veja o README.md deste repositório para o passo a passo completo.
-  const firebaseConfig = {
-    apiKey: "COLOQUE_AQUI",
-    authDomain: "COLOQUE_AQUI.firebaseapp.com",
-    projectId: "COLOQUE_AQUI",
-    storageBucket: "COLOQUE_AQUI.appspot.com",
-    messagingSenderId: "COLOQUE_AQUI",
-    appId: "COLOQUE_AQUI"
-  };
-
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import {
-    getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs
-  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-  import {
-    getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
-  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-  const fbApp = initializeApp(firebaseConfig);
-  const firestore = getFirestore(fbApp);
-  const auth = getAuth(fbApp);
-
-  // Shim no mesmo formato de API usado pelo resto do código (doc/collection com get/set/update/delete/onSnapshot),
-  // para que toda a lógica de negócio abaixo permaneça intacta.
-  function makeDocRef(path){
-    const ref = doc(firestore, path);
-    return {
-      get: ()=> getDoc(ref),
-      set: (data)=> setDoc(ref, data),
-      update: (data)=> updateDoc(ref, data),
-      delete: ()=> deleteDoc(ref),
-      onSnapshot: (cb, errCb)=> onSnapshot(ref, cb, errCb),
-    };
-  }
-  function makeCollectionRef(path){
-    const ref = collection(firestore, path);
-    return {
-      get: ()=> getDocs(ref),
-      onSnapshot: (cb, errCb)=> onSnapshot(ref, cb, errCb),
-    };
-  }
+<script>
+(function(){
+  "use strict";
 
   // ---------- util ----------
   const $ = (id)=>document.getElementById(id);
@@ -629,7 +616,7 @@
   }
 
   // ---------- state ----------
-  let db = null, canWrite = false;
+  let db = null, userCap = null, canWrite = false;
   const state = {
     funcionarios: new Map(),   // codigo -> {data, version}
     progressoes: [],           // {id, data, version}
@@ -659,7 +646,7 @@
   window.addEventListener('hashchange', ()=> showView(location.hash.slice(1)));
 
   // ---------- rendering: dashboard ----------
-  let chartSetor=null, chartNivel=null, chartTurnover=null;
+  let chartSetor=null, chartNivel=null, chartTurnover=null, chartProgressoes=null;
   function chartColors(){
     const css = getComputedStyle(document.documentElement);
     return {
@@ -744,6 +731,7 @@
     });
 
     renderAlerts();
+    renderProgressoesChart();
   }
 
   function renderAlerts(){
@@ -793,6 +781,66 @@
         pendentes.map(p=>p.data.codigo).join(', ') + '</div></div></div>';
     }
     list.innerHTML = html || '<div class="empty">Nenhum alerta no momento.</div>';
+  }
+
+  // Data prevista (programada) ou estimada (ref + janela de alerta) da próxima progressão de cada ativo.
+  function dadosProgressoesPrevistas(){
+    const hoje = todayISO();
+    const win = Number(state.config.intervaloAlertaDias)||60;
+    const itens = [];
+    [...state.funcionarios.values()].forEach(f=>{
+      const d = f.data;
+      if(!d.status || d.status.indexOf('Ativo')!==0) return;
+      let dataPrevista, estimada;
+      if(d.dataProximaProgressao){
+        dataPrevista = d.dataProximaProgressao; estimada = false;
+      } else {
+        const ref = d.dataUltimaProgressao || d.dataAdmissao;
+        if(!ref) return;
+        const refDate = new Date(ref+'T00:00:00');
+        if(isNaN(refDate.getTime())) return;
+        refDate.setDate(refDate.getDate()+win);
+        dataPrevista = refDate.toISOString().slice(0,10);
+        estimada = true;
+      }
+      const dias = daysBetween(hoje, dataPrevista);
+      if(dias==null) return;
+      itens.push({ codigo:d.codigo, cargo:d.cargo||'', data:dataPrevista, dias, estimada });
+    });
+    itens.sort((a,b)=>a.dias-b.dias);
+    return itens.slice(0,15);
+  }
+  function renderProgressoesChart(){
+    const itens = dadosProgressoesPrevistas();
+    $('progressoesEmpty').style.display = itens.length ? 'none' : 'block';
+    $('chartProgressoes').style.display = itens.length ? 'block' : 'none';
+    if(itens.length===0){
+      if(chartProgressoes){ chartProgressoes.destroy(); chartProgressoes=null; }
+      return;
+    }
+    const c = chartColors();
+    const labels = itens.map(i=> i.codigo + (i.cargo ? ' — '+i.cargo : ''));
+    const dados = itens.map(i=>i.dias);
+    const cores = itens.map(i=> i.dias<0 ? '#b42318' : (i.dias<=30 ? '#b45309' : (i.estimada ? '#9aa0a8' : '#1f6f5c')));
+    const ctx = $('chartProgressoes').getContext('2d');
+    if(chartProgressoes) chartProgressoes.destroy();
+    chartProgressoes = new Chart(ctx, {
+      type:'bar',
+      data:{ labels, datasets:[{ label:'Dias até a progressão', data:dados, backgroundColor:cores, borderRadius:4 }]},
+      options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+        plugins:{ legend:{display:false},
+          tooltip:{ callbacks:{ label:(ctx)=>{
+            const it = itens[ctx.dataIndex];
+            const txt = it.dias>=0 ? ('em '+it.dias+' dia(s)') : ('vencida há '+(-it.dias)+' dia(s)');
+            return fmtDate(it.data)+' — '+txt+(it.estimada ? ' (estimada)':' (programada)');
+          } } }
+        },
+        scales:{
+          x:{ ticks:{color:c.muted}, grid:{color:c.border}, title:{display:true, text:'dias (negativo = vencida)', color:c.muted} },
+          y:{ ticks:{color:c.muted}, grid:{display:false} }
+        }
+      }
+    });
   }
 
   // ---------- turnover ----------
@@ -1021,9 +1069,9 @@
         '<td>'+fmtBRL(d.salarioBase)+'</td>'+
         '<td>'+progressaoCell(d)+'</td>'+
         '<td>'+statusBadge(d.status)+'</td>'+
-        '<td>'+beneficiosCell(d)+'</td>'+
+        '<td class="wrap-cell">'+beneficiosCell(d)+'</td>'+
         '<td>'+fmtBRL(custoMensalFuncionario(d))+'</td>'+
-        '<td><button class="link-btn" data-edit="'+d.codigo+'">editar</button></td>'+
+        '<td><button class="link-btn" data-edit="'+d.codigo+'">Editar</button></td>'+
         '</tr>';
     }).join('');
     tbody.querySelectorAll('[data-edit]').forEach(btn=>{
@@ -1066,13 +1114,35 @@
   function toggleDesligamentoFields(){
     $('fDesligamentoFields').style.display = ($('fStatus').value === 'Demitido') ? 'block' : 'none';
   }
+  function gerarProximoCodigo(){
+    let melhor = { prefixo:'C', numero:0, largura:2 };
+    state.funcionarios.forEach((_f, cod)=>{
+      const m = String(cod).match(/^([A-Za-zÀ-ÿ]*)(\d+)$/);
+      if(!m) return;
+      const numero = parseInt(m[2], 10);
+      if(numero > melhor.numero){
+        melhor = { prefixo: m[1], numero, largura: m[2].length };
+      }
+    });
+    let numero = melhor.numero + 1;
+    const gerarComNumero = (n)=>{
+      let s = String(n);
+      while(s.length < melhor.largura) s = '0'+s;
+      return melhor.prefixo + s;
+    };
+    let candidato = gerarComNumero(numero);
+    while(state.funcionarios.has(candidato)){ numero++; candidato = gerarComNumero(numero); }
+    return candidato;
+  }
   function openFuncionarioModal(codigo){
     resetBotaoExcluir();
     const isNew = !codigo;
     $('modalTitle').textContent = isNew ? 'Novo funcionário' : 'Editar ' + codigo;
+    const codigoParaExibir = isNew ? gerarProximoCodigo() : codigo;
     $('fCodigoOriginal').value = codigo||'';
-    $('fCodigo').value = codigo||'';
-    $('fCodigo').disabled = !isNew;
+    $('fCodigo').value = codigoParaExibir;
+    $('fCodigo').disabled = true;
+    $('fCodigoNote').textContent = isNew ? 'Gerado automaticamente — próximo código disponível.' : '';
     $('btnExcluirFuncionario').style.display = isNew ? 'none':'inline-block';
     if(!isNew){
       const d = state.funcionarios.get(codigo).data;
@@ -1095,13 +1165,42 @@
       $('fDataSaida').value = d.dataSaida||'';
       $('fMotivoSaida').value = d.motivoSaida||'';
       $('fTipoSaida').value = d.tipoSaida||'Voluntária';
+      $('historicoSalarialWrap').style.display = 'block';
+      renderHistoricoSalarial(codigo);
     } else {
       ['fNome','fSetor','fCargo','fAdmissao','fSalario','fUltimaProgressao','fProximaProgressao','fVT','fVA','fCRC','fAjudaCusto','fAuxSaude','fAuxPos','fObs','fDataSaida','fMotivoSaida'].forEach(id=>$(id).value='');
       $('fNivel').value='Analista'; $('fStatus').value='Ativo'; $('fTipoSaida').value='Voluntária';
+      $('historicoSalarialWrap').style.display = 'none';
+      $('tblHistoricoSalarial').innerHTML = '';
     }
     updateBeneficioNotes();
     toggleDesligamentoFields();
     $('modalBackdrop').classList.add('open');
+  }
+  function renderHistoricoSalarial(codigo){
+    const f = state.funcionarios.get(codigo);
+    const regs = state.progressoes
+      .map(p=>p.data)
+      .filter(r=>r.codigo===codigo)
+      .slice()
+      .sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+    const linhas = [];
+    if(f && f.data.dataAdmissao){
+      const salarioInicial = regs.length ? regs[0].salarioAnterior : f.data.salarioBase;
+      linhas.push({ data:f.data.dataAdmissao, cargo:f.data.cargo||'', salario:salarioInicial, tipo:'Admissão', pct:null });
+    }
+    regs.forEach(r=>{
+      linhas.push({ data:r.data, cargo:r.cargoNovo||'', salario:r.salarioNovo, tipo:r.tipo||'', pct:r.pctReajuste });
+    });
+    linhas.sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+    const tbody = $('tblHistoricoSalarial');
+    if(linhas.length===0){
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Sem histórico registrado ainda.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = linhas.map(l=>
+      '<tr><td>'+fmtDate(l.data)+'</td><td>'+l.cargo+'</td><td>'+fmtBRL(l.salario)+'</td><td>'+l.tipo+'</td><td>'+(l.pct!=null ? fmtPct(l.pct) : '–')+'</td></tr>'
+    ).join('');
   }
   function updateBeneficioNotes(){
     const pol = state.config.beneficiosPolitica || {};
@@ -1142,6 +1241,190 @@
   });
   $('btnCancelarLote').addEventListener('click', ()=> $('modalLoteBackdrop').classList.remove('open'));
   $('modalLoteBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalLoteBackdrop') $('modalLoteBackdrop').classList.remove('open'); });
+
+  // ---------- importar planilha ----------
+  const NIVEIS_VALIDOS = ['Estagiário','Auxiliar','Assistente','Analista','Coordenador/Supervisão','Prestador PJ','Serviços Gerais'];
+  const STATUS_VALIDOS = ['Ativo','Ativo (PJ)','Em seleção','Vaga aberta','Demitido','Inativo'];
+  const TIPO_SAIDA_VALIDOS = ['Voluntária','Involuntária'];
+  const HEADER_ALIASES = {
+    'codigo':'codigo', 'nome':'nome', 'setor':'setor', 'cargo':'cargo', 'nivel':'nivel', 'status':'status',
+    'data de admissao':'dataAdmissao', 'admissao':'dataAdmissao', 'data admissao':'dataAdmissao',
+    'salario base':'salarioBase', 'salario':'salarioBase', 'salario base rs':'salarioBase',
+    'data ultima progressao':'dataUltimaProgressao', 'ultima progressao':'dataUltimaProgressao',
+    'data proxima progressao':'dataProximaProgressao', 'proxima progressao':'dataProximaProgressao',
+    'vt':'vtValor', 'vale transporte':'vtValor', 'vale transporte rs':'vtValor',
+    'va':'vaValor', 'vale alimentacao':'vaValor', 'vale alimentacao rs':'vaValor',
+    'auxilio saude':'auxSaudeValor', 'auxilio saude rs':'auxSaudeValor',
+    'auxilio pos graduacao':'auxPosValor', 'auxilio pos':'auxPosValor', 'auxilio pos graduacao rs':'auxPosValor',
+    'anuidade crc':'crcValor', 'crc':'crcValor',
+    'ajuda de custo':'ajudaCustoValor', 'ajuda de custo rs':'ajudaCustoValor',
+    'data de saida':'dataSaida', 'data saida':'dataSaida',
+    'tipo de saida':'tipoSaida', 'tipo saida':'tipoSaida',
+    'motivo de saida':'motivoSaida', 'motivo da saida':'motivoSaida', 'motivo saida':'motivoSaida',
+    'observacoes':'observacoes',
+  };
+  function normalizar(s){
+    let str = String(s==null?'':s);
+    str = str.replace(/\(?\s*r\$\s*\)?/gi, ' '); // remove marcador monetario "(R$)"/"R$" sem deixar letra solta
+    str = str.replace(/[-_\/]/g, ' '); // hifen/underscore/barra viram espaco, para nao colar palavras
+    str = str.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    return str.replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function matchValor(raw, lista){
+    if(raw==null || String(raw).trim()==='') return null;
+    const norm = normalizar(raw);
+    const found = lista.find(v=> normalizar(v)===norm);
+    return found || null;
+  }
+  function parseNumeroBR(raw){
+    if(raw==null || raw==='') return null;
+    if(typeof raw==='number') return raw;
+    let s = String(raw).trim().replace(/[Rr]\$/g,'').trim();
+    if(s==='') return null;
+    if(s.indexOf(',')>-1){ s = s.replace(/\./g,'').replace(',', '.'); }
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+  function parseDataCell(raw){
+    if(raw==null || raw==='') return null;
+    if(raw instanceof Date){
+      const y=raw.getUTCFullYear(), m=raw.getUTCMonth()+1, d=raw.getUTCDate();
+      return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    }
+    if(typeof raw === 'number'){
+      const ms = Date.UTC(1899,11,30) + raw*86400000;
+      return new Date(ms).toISOString().slice(0,10);
+    }
+    const s = String(raw).trim();
+    let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+    if(m){
+      let [,dd,mm,yyyy] = m;
+      if(yyyy.length===2) yyyy = '20'+yyyy;
+      return yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');
+    }
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m) return m[0].slice(0,10);
+    return null;
+  }
+  const importState = { resultados: [] };
+  function renderImportPreview(){
+    const resultados = importState.resultados;
+    const validos = resultados.filter(r=>r.erros.length===0);
+    $('importResumo').textContent = resultados.length+' linha(s) na planilha — '+validos.length+' válida(s), '+(resultados.length-validos.length)+' com problema(s).';
+    const tbody = $('tblImportPreview');
+    tbody.innerHTML = resultados.map(r=>{
+      const okBadge = r.erros.length===0
+        ? '<span class="badge good">pronta para importar</span>'
+        : '<span class="badge danger" title="'+r.erros.join('; ').replace(/"/g,'&quot;')+'">'+r.erros.join('; ')+'</span>';
+      return '<tr><td>'+r.linha+'</td><td>'+(r.data.codigo||'')+'</td><td>'+(r.data.nome||'')+'</td><td>'+okBadge+'</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="empty">Nenhuma linha encontrada.</td></tr>';
+    $('btnConfirmarImportacao').disabled = validos.length===0;
+  }
+  async function processarPlanilha(file){
+    try{
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, {type:'array', cellDates:true});
+      const sheetName = wb.SheetNames.find(n=> normalizar(n)!=='premissas') || wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
+      if(rows.length===0){ toast('Planilha vazia ou sem dados na primeira aba.'); return; }
+      const headerKeys = Object.keys(rows[0]);
+      const headerFieldMap = {};
+      headerKeys.forEach(h=>{ const campo = HEADER_ALIASES[normalizar(h)]; if(campo) headerFieldMap[h]=campo; });
+      const codigosVistos = new Set();
+      const resultados = rows.map((row, idx)=>{
+        const erros = []; const d = {};
+        headerKeys.forEach(h=>{
+          const campo = headerFieldMap[h]; if(!campo) return;
+          const raw = row[h];
+          switch(campo){
+            case 'codigo': d.codigo = raw!=null ? String(raw).trim() : ''; break;
+            case 'nome': d.nome = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
+            case 'setor': d.setor = raw!=null ? String(raw).trim() : ''; break;
+            case 'cargo': d.cargo = raw!=null ? String(raw).trim() : ''; break;
+            case 'nivel': { const v = matchValor(raw, NIVEIS_VALIDOS); if(raw && !v) erros.push('nível "'+raw+'" não reconhecido'); d.nivel = v || 'Analista'; break; }
+            case 'status': { const v = matchValor(raw, STATUS_VALIDOS); if(raw && !v) erros.push('status "'+raw+'" não reconhecido'); d.status = v || 'Ativo'; break; }
+            case 'dataAdmissao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de admissão inválida'); d.dataAdmissao = v; break; }
+            case 'dataUltimaProgressao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de última progressão inválida'); d.dataUltimaProgressao = v; break; }
+            case 'dataProximaProgressao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de próxima progressão inválida'); d.dataProximaProgressao = v; break; }
+            case 'salarioBase': d.salarioBase = parseNumeroBR(raw); break;
+            case 'vtValor': d.vtValor = parseNumeroBR(raw); break;
+            case 'vaValor': d.vaValor = parseNumeroBR(raw); break;
+            case 'auxSaudeValor': d.auxSaudeValor = parseNumeroBR(raw); break;
+            case 'auxPosValor': d.auxPosValor = parseNumeroBR(raw); break;
+            case 'crcValor': d.crcValor = parseNumeroBR(raw); break;
+            case 'ajudaCustoValor': d.ajudaCustoValor = parseNumeroBR(raw); break;
+            case 'dataSaida': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de saída inválida'); d.dataSaida = v; break; }
+            case 'tipoSaida': { const v = matchValor(raw, TIPO_SAIDA_VALIDOS); if(raw && !v) erros.push('tipo de saída "'+raw+'" não reconhecido'); d.tipoSaida = v; break; }
+            case 'motivoSaida': d.motivoSaida = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
+            case 'observacoes': d.observacoes = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
+          }
+        });
+        if(!d.codigo) erros.push('código em branco');
+        if(!d.setor) erros.push('setor em branco');
+        if(!d.cargo) erros.push('cargo em branco');
+        if(d.status==='Demitido'){
+          if(!d.tipoSaida) d.tipoSaida = 'Voluntária';
+        } else {
+          d.dataSaida = null; d.tipoSaida = null; d.motivoSaida = null;
+        }
+        if(d.codigo){
+          if(codigosVistos.has(d.codigo)) erros.push('código duplicado na planilha');
+          else codigosVistos.add(d.codigo);
+        }
+        return { linha: idx+2, data: d, erros };
+      });
+      importState.resultados = resultados;
+      renderImportPreview();
+      $('modalImportBackdrop').classList.add('open');
+    }catch(err){
+      toast('Não foi possível ler a planilha: '+(err&&err.message||err));
+    }
+  }
+  $('btnImportarPlanilha').addEventListener('click', ()=>{
+    if(!requireWrite()) return;
+    $('inputImportarPlanilha').value = '';
+    $('inputImportarPlanilha').click();
+  });
+  $('inputImportarPlanilha').addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(file) processarPlanilha(file);
+  });
+  $('btnCancelarImportacao').addEventListener('click', ()=> $('modalImportBackdrop').classList.remove('open'));
+  $('modalImportBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalImportBackdrop') $('modalImportBackdrop').classList.remove('open'); });
+  $('btnConfirmarImportacao').addEventListener('click', async ()=>{
+    if(!requireWrite()) return;
+    const validos = importState.resultados.filter(r=>r.erros.length===0);
+    if(validos.length===0) return;
+    $('btnConfirmarImportacao').disabled = true;
+    try{
+      const statusAnteriorPorCodigo = new Map();
+      validos.forEach(r=>{
+        const existente = state.funcionarios.get(r.data.codigo);
+        statusAnteriorPorCodigo.set(r.data.codigo, existente ? (existente.data.status||'') : '');
+      });
+      await Promise.all(validos.map(r => db.doc('funcionarios/'+r.data.codigo).set(r.data)));
+      const novosDesligamentos = validos.filter(r=>
+        r.data.status==='Demitido' && statusAnteriorPorCodigo.get(r.data.codigo)!=='Demitido' && r.data.dataSaida
+      );
+      if(novosDesligamentos.length){
+        await Promise.all(novosDesligamentos.map(r=>{
+          const demId = 'dem_' + r.data.codigo + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+          return db.doc('desligamentos/'+demId).set({
+            codigo: r.data.codigo, setor: r.data.setor, cargo: r.data.cargo, nivel: r.data.nivel,
+            dataSaida: r.data.dataSaida, motivo: r.data.motivoSaida, tipo: r.data.tipoSaida,
+            salarioNaSaida: r.data.salarioBase,
+          });
+        }));
+      }
+      $('modalImportBackdrop').classList.remove('open');
+      toast(validos.length+' funcionário(s) importado(s) com sucesso'+(novosDesligamentos.length ? ' ('+novosDesligamentos.length+' novo(s) desligamento(s) registrado(s)).' : '.'));
+    }catch(err){
+      toast('Erro ao importar: '+(err&&err.message||err));
+    } finally {
+      $('btnConfirmarImportacao').disabled = false;
+    }
+  });
 
   $('formLote').addEventListener('submit', async (e)=>{
     e.preventDefault();
@@ -1190,6 +1473,20 @@
         await db.doc('funcionarios/'+original).set(data);
       } else {
         await db.doc('funcionarios/'+codigo).set(data);
+      }
+      if(existing){
+        const salAnt = existing.data.salarioBase!=null ? Number(existing.data.salarioBase) : null;
+        const salNovo = data.salarioBase!=null ? Number(data.salarioBase) : null;
+        if(salAnt!==salNovo && (salAnt!=null || salNovo!=null)){
+          const pct = (salAnt && salNovo) ? (salNovo-salAnt)/salAnt*100 : null;
+          const prId = 'pr_' + codigo + '_' + Date.now().toString(36);
+          await db.doc('progressoes/'+prId).set({
+            codigo, cargoAnterior: existing.data.cargo||'', cargoNovo: data.cargo||'',
+            tipo: (existing.data.cargo||'')!==(data.cargo||'') ? 'Vertical' : 'Horizontal',
+            data: todayISO(), salarioAnterior: salAnt, salarioNovo: salNovo, pctReajuste: pct,
+            observacoes: 'Registrado automaticamente a partir da edição do cadastro.',
+          });
+        }
       }
       if(novoStatus==='Demitido' && statusAnterior!=='Demitido' && data.dataSaida){
         const demId = 'dem_' + codigo + '_' + Date.now().toString(36);
@@ -1442,17 +1739,22 @@
   });
 
   function requireWrite(){
-    if(!db){ toast('Sem conexão com os dados.'); return false; }
-    if(!canWrite){ toast('Faça login para editar.'); return false; }
+    if(!db){
+      $('bannerForaClaude').style.display = 'block';
+      toast('Sem conexão com os dados. Abra o artefato pelo link no aviso no topo da página.');
+      return false;
+    }
+    if(!canWrite){ toast('Você não tem permissão de edição neste artefato.'); return false; }
     return true;
   }
 
-  // ---------- conexão / assinaturas ----------
-  function setStatus(ok, text){
+  // ---------- connection / subscriptions ----------
+  function setStatus(ok, text, semConexao){
     const pill = $('statusPill');
     pill.classList.remove('ok','off');
     if(ok===true) pill.classList.add('ok'); else if(ok===false) pill.classList.add('off');
     $('statusText').textContent = text;
+    $('bannerForaClaude').style.display = semConexao ? 'block' : 'none';
   }
 
   function renderAll(){
@@ -1465,86 +1767,106 @@
     renderTurnover();
   }
 
-  let assinaturasAtivas = false;
-  function iniciarAssinaturas(){
-    if(assinaturasAtivas) return;
-    assinaturasAtivas = true;
-    db = { doc: makeDocRef, collection: makeCollectionRef };
-
-    // config
+  async function init(){
     try{
-      const cfgRef = db.doc('config/parametros');
-      cfgRef.onSnapshot((snap)=>{
-        const docN = normDoc(snap);
-        if(docN && docN.data){
-          state.config = Object.assign({}, state.config, docN.data, {
-            pesos: Object.assign({}, state.config.pesos, docN.data.pesos||{}),
-            piso: Object.assign({}, state.config.piso, docN.data.piso||{}),
-            beneficiosPolitica: Object.assign({}, state.config.beneficiosPolitica, docN.data.beneficiosPolitica||{}),
-            encargosPct: Object.assign({}, state.config.encargosPct, docN.data.encargosPct||{}),
+      if(!window.claude || typeof window.claude.use !== 'function'){
+        setStatus(false, 'fora do Claude — somente leitura', true);
+        renderAll();
+        return;
+      }
+      const [dbCap, uCap] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      db = dbCap; userCap = uCap;
+      if(!db){
+        setStatus(false, 'sem acesso ao banco', true);
+        renderAll();
+        return;
+      }
+      try{
+        canWrite = userCap ? !!(userCap.canEdit && await userCap.canEdit()) : false;
+      }catch(_){ canWrite = false; }
+      setStatus(true, canWrite ? 'conectado — edição liberada' : 'conectado — somente leitura');
+
+      // config
+      try{
+        const cfgRef = db.doc('config/parametros');
+        if(cfgRef.onSnapshot){
+          cfgRef.onSnapshot((snap)=>{
+            const doc = normDoc(snap);
+            if(doc && doc.data){
+              state.config = Object.assign({}, state.config, doc.data, {
+                pesos: Object.assign({}, state.config.pesos, doc.data.pesos||{}),
+                piso: Object.assign({}, state.config.piso, doc.data.piso||{}),
+                beneficiosPolitica: Object.assign({}, state.config.beneficiosPolitica, doc.data.beneficiosPolitica||{}),
+                encargosPct: Object.assign({}, state.config.encargosPct, doc.data.encargosPct||{}),
+              });
+            }
+            renderAll();
           });
+        } else {
+          const snap = await cfgRef.get();
+          const doc = normDoc(snap);
+          if(doc && doc.data) state.config = Object.assign({}, state.config, doc.data);
+          renderAll();
         }
-        renderAll();
-      }, (err)=> console.warn('config onSnapshot', err));
-    }catch(err){ console.warn('config load', err); }
+      }catch(err){ console.warn('config load', err); renderAll(); }
 
-    // funcionarios
-    try{
-      db.collection('funcionarios').onSnapshot((snap)=>{
-        state.funcionarios = new Map();
-        normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
-        renderAll();
-      }, (err)=> console.warn('funcionarios onSnapshot', err));
-    }catch(err){ console.warn('funcionarios load', err); }
+      // funcionarios
+      try{
+        const colRef = db.collection('funcionarios');
+        if(colRef.onSnapshot){
+          colRef.onSnapshot((snap)=>{
+            state.funcionarios = new Map();
+            normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
+            renderAll();
+          });
+        } else {
+          const snap = await colRef.get();
+          normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
+          renderAll();
+        }
+      }catch(err){ console.warn('funcionarios load', err); }
 
-    // progressoes
-    try{
-      db.collection('progressoes').onSnapshot((snap)=>{ state.progressoes = normDocs(snap); renderAll(); },
-        (err)=> console.warn('progressoes onSnapshot', err));
-    }catch(err){ console.warn('progressoes load', err); }
+      // progressoes
+      try{
+        const colRef = db.collection('progressoes');
+        if(colRef.onSnapshot){
+          colRef.onSnapshot((snap)=>{ state.progressoes = normDocs(snap); renderAll(); });
+        } else {
+          const snap = await colRef.get(); state.progressoes = normDocs(snap); renderAll();
+        }
+      }catch(err){ console.warn('progressoes load', err); }
 
-    // avaliacoes
-    try{
-      db.collection('avaliacoes').onSnapshot((snap)=>{ state.avaliacoes = normDocs(snap); renderAll(); },
-        (err)=> console.warn('avaliacoes onSnapshot', err));
-    }catch(err){ console.warn('avaliacoes load', err); }
+      // avaliacoes
+      try{
+        const colRef = db.collection('avaliacoes');
+        if(colRef.onSnapshot){
+          colRef.onSnapshot((snap)=>{ state.avaliacoes = normDocs(snap); renderAll(); });
+        } else {
+          const snap = await colRef.get(); state.avaliacoes = normDocs(snap); renderAll();
+        }
+      }catch(err){ console.warn('avaliacoes load', err); }
 
-    // desligamentos
-    try{
-      db.collection('desligamentos').onSnapshot((snap)=>{ state.desligamentos = normDocs(snap); renderAll(); },
-        (err)=> console.warn('desligamentos onSnapshot', err));
-    }catch(err){ console.warn('desligamentos load', err); }
-  }
+      // desligamentos
+      try{
+        const colRef = db.collection('desligamentos');
+        if(colRef.onSnapshot){
+          colRef.onSnapshot((snap)=>{ state.desligamentos = normDocs(snap); renderAll(); });
+        } else {
+          const snap = await colRef.get(); state.desligamentos = normDocs(snap); renderAll();
+        }
+      }catch(err){ console.warn('desligamentos load', err); }
 
-  $('formLogin').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    $('loginErro').textContent = '';
-    try{
-      await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginSenha').value);
     }catch(err){
-      $('loginErro').textContent = 'E-mail ou senha inválidos.';
+      console.error(err);
+      setStatus(false, 'erro de conexão', true);
+      renderAll();
     }
-  });
-  $('btnSair').addEventListener('click', ()=>{ signOut(auth); });
-
-  onAuthStateChanged(auth, (user)=>{
-    if(user){
-      canWrite = true;
-      $('loginBackdrop').classList.remove('open');
-      $('btnSair').style.display = 'inline-block';
-      setStatus(true, 'conectado como ' + user.email);
-      iniciarAssinaturas();
-    } else {
-      canWrite = false;
-      db = null;
-      $('loginBackdrop').classList.add('open');
-      $('btnSair').style.display = 'none';
-      setStatus(false, 'não autenticado');
-    }
-  });
+  }
 
   showView(location.hash.slice(1) || 'dashboard');
   renderAll();
+  init();
+})();
 </script>
 </body>
 </html>
