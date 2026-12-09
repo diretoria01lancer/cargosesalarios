@@ -165,16 +165,11 @@
   footer{padding:18px 20px; text-align:center; color:var(--muted); font-size:12px;}
   .piso-row{display:grid; grid-template-columns:1fr 140px; gap:10px; align-items:center; padding:6px 0;}
   .piso-row label{margin:0;}
-  #bannerForaClaude{
-    display:none; background:var(--warn-weak); color:var(--warn); border-bottom:1px solid var(--border);
-    padding:10px 20px; font-size:13.5px; font-weight:600; text-align:center;
-  }
-  #bannerForaClaude a{ color:var(--warn); text-decoration:underline; }
 </style>
 </head>
 <body>
 
-<div id="bannerForaClaude">Esta janela está sem conexão com os dados — provavelmente está sendo vista dentro de um painel incorporado, sem o ambiente completo do claude.ai. Abra <a href="https://claude.ai/artifact/Mv65fUUbzMfj3qhD4EhAJ5" target="_blank" rel="noopener">o artefato neste link</a> para visualizar e editar os dados.</div>
+
 <div class="topbar">
   <div class="brand">
     <span class="mark">Lancer</span>
@@ -267,18 +262,12 @@
   <section class="view" id="view-cadastro">
     <div class="section-title">
       <h2>Cadastro de funcionários</h2>
-      <div class="chip-row">
-        <button class="pill-btn secondary" id="btnAplicarLote" disabled>Aplicar benefícios em lote (<span id="qtdSelecionados">0</span>)</button>
-        <button class="pill-btn secondary" id="btnImportarPlanilha">Importar planilha</button>
-        <input type="file" id="inputImportarPlanilha" accept=".xlsx,.xls" style="display:none">
-        <button class="pill-btn" id="btnNovoFuncionario">+ Novo funcionário</button>
-      </div>
+      <span class="note">modo somente consulta — edição disponível apenas no sistema interno</span>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr id="cadastroHeadRow">
-            <th><input type="checkbox" id="chkSelecionarTodos" style="width:auto;"></th>
             <th class="sortable" data-sort="codigo">Código</th>
             <th class="sortable" data-sort="nome">Nome</th>
             <th class="sortable" data-sort="setor">Setor</th>
@@ -290,291 +279,67 @@
             <th class="sortable" data-sort="dataUltimaProgressao">Progressão</th>
             <th class="sortable" data-sort="status">Status</th>
             <th>Benefícios</th>
-            <th class="sortable" data-sort="custoMensal">Custo mensal total</th><th>Ações</th>
+            <th class="sortable" data-sort="custoMensal">Custo mensal total</th>
           </tr>
         </thead>
-        <tbody id="tblFuncionarios"><tr><td colspan="14" class="empty">Carregando…</td></tr></tbody>
+        <tbody id="tblFuncionarios"><tr><td colspan="12" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
   </section>
 
   <!-- AVALIAÇÃO -->
   <section class="view" id="view-avaliacao">
-    <div class="grid two-col">
-      <div class="card">
-        <div class="section-title"><h2>Nova avaliação</h2></div>
-        <form id="formAvaliacao">
-          <div class="field"><label>Funcionário</label><select id="avCodigo" required></select></div>
-          <div class="field-row">
-            <div class="field"><label>Período</label><input id="avPeriodo" placeholder="ex.: 2026-S2" required></div>
-            <div class="field"><label>Avaliador</label><input id="avAvaliador" placeholder="nome ou código" required></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label>Competências técnicas (0-10)</label><input id="avTec" type="number" min="0" max="10" step="0.1" required></div>
-            <div class="field"><label>Produtividade/volumetria (0-10)</label><input id="avProd" type="number" min="0" max="10" step="0.1" required></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label>Qualidade da entrega (0-10)</label><input id="avQual" type="number" min="0" max="10" step="0.1" required></div>
-            <div class="field"><label>Cumprimento de prazos (0-10)</label><input id="avPrazo" type="number" min="0" max="10" step="0.1" required></div>
-          </div>
-          <div class="field"><label>Trabalho em equipe (0-10)</label><input id="avEquipe" type="number" min="0" max="10" step="0.1" required></div>
-          <div class="note" id="avNotaPreview" style="margin-bottom:12px;"></div>
-          <button class="pill-btn" type="submit">Registrar avaliação</button>
-        </form>
-      </div>
-      <div class="card">
-        <div class="section-title"><h2>Histórico de avaliações</h2></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Funcionário</th><th>Período</th><th>Nota</th><th>Classificação</th><th>Elegível</th></tr></thead>
-            <tbody id="tblAvaliacoes"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody>
-          </table>
-        </div>
+    <div class="card">
+      <div class="section-title"><h2>Histórico de avaliações</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Funcionário</th><th>Período</th><th>Nota</th><th>Classificação</th><th>Elegível</th></tr></thead>
+          <tbody id="tblAvaliacoes"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>
-
-  <!-- PROGRESSÃO -->
+<!-- PROGRESSÃO -->
   <section class="view" id="view-progressao">
-    <div class="grid two-col">
-      <div class="card">
-        <div class="section-title"><h2>Registrar progressão</h2></div>
-        <form id="formProgressao">
-          <div class="field"><label>Funcionário</label><select id="prCodigo" required></select></div>
-          <div class="field-row">
-            <div class="field"><label>Cargo/nível anterior</label><input id="prCargoAnt" required></div>
-            <div class="field"><label>Cargo/nível novo</label><input id="prCargoNovo" required></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label>Tipo</label>
-              <select id="prTipo"><option value="Horizontal">Horizontal (mérito)</option><option value="Vertical">Vertical (promoção)</option></select>
-            </div>
-            <div class="field"><label>Data</label><input id="prData" type="date" required></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label>Salário anterior (R$)</label><input id="prSalAnt" type="number" step="0.01" required></div>
-            <div class="field"><label>Salário novo (R$)</label><input id="prSalNovo" type="number" step="0.01" required></div>
-          </div>
-          <div class="note" id="prReajustePreview" style="margin-bottom:12px;"></div>
-          <div class="field"><label>Observações</label><textarea id="prObs" rows="2"></textarea></div>
-          <button class="pill-btn" type="submit">Registrar progressão</button>
-          <div class="note" style="margin-top:8px;">Ao salvar, o cadastro do funcionário é atualizado automaticamente (cargo, salário base e data da última progressão).</div>
-        </form>
-      </div>
-      <div class="card">
-        <div class="section-title"><h2>Histórico de progressões</h2></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Funcionário</th><th>De</th><th>Para</th><th>Tipo</th><th>Data</th><th>Reajuste</th></tr></thead>
-            <tbody id="tblProgressoes"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
-          </table>
-        </div>
+    <div class="card">
+      <div class="section-title"><h2>Histórico de progressões</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Funcionário</th><th>De</th><th>Para</th><th>Tipo</th><th>Data</th><th>Reajuste</th></tr></thead>
+          <tbody id="tblProgressoes"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>
-
-  <!-- PARÂMETROS -->
+<!-- PARÂMETROS -->
   <section class="view" id="view-parametros">
     <div class="grid two-col">
       <div class="card">
         <div class="section-title"><h2>Parâmetros financeiros e de alerta</h2></div>
-        <form id="formParamsFin">
-          <div class="field-row">
-            <div class="field"><label>Faturamento mensal de referência (R$)</label><input id="pFaturamento" type="number" step="0.01" required></div>
-            <div class="field"><label>% do pool de mérito (sobre folha bruta anual)</label><input id="pPool" type="number" step="0.1" required></div>
-          </div>
-          <div class="field"><label>Janela de alerta de progressão (dias)</label><input id="pAlerta" type="number" step="1" min="1" required></div>
-          <div class="note" style="margin-bottom:12px;">O alerta dispara quando o tempo desde a última progressão (ou admissão, se nunca houve progressão) atinge esse número de dias.</div>
-          <button class="pill-btn" type="submit">Salvar parâmetros</button>
-        </form>
+        <div id="roParamsFin"></div>
       </div>
       <div class="card">
         <div class="section-title"><h2>Pesos da avaliação de desempenho</h2></div>
-        <form id="formPesos">
-          <div class="field"><label>Competências técnicas (%)</label><input id="wTec" type="number" step="1" required></div>
-          <div class="field"><label>Produtividade/volumetria (%)</label><input id="wProd" type="number" step="1" required></div>
-          <div class="field"><label>Qualidade da entrega (%)</label><input id="wQual" type="number" step="1" required></div>
-          <div class="field"><label>Cumprimento de prazos (%)</label><input id="wPrazo" type="number" step="1" required></div>
-          <div class="field"><label>Trabalho em equipe (%)</label><input id="wEquipe" type="number" step="1" required></div>
-          <div class="weights-total" id="weightsTotal">Total: –</div>
-          <br>
-          <button class="pill-btn" type="submit">Salvar pesos</button>
-        </form>
+        <div id="roPesos"></div>
       </div>
     </div>
     <div class="card" style="margin-top:16px;">
       <div class="section-title"><h2>Política de benefícios</h2></div>
-      <form id="formBeneficiosPolitica">
-        <div class="note" style="margin-bottom:12px;">VT, VA e anuidade CRC são concedidos integralmente quando marcados no cadastro do funcionário. Auxílio saúde e auxílio pós-graduação são reembolsos percentuais com teto mensal, parametrizados aqui.</div>
-        <div class="field-row">
-          <div class="field"><label>Auxílio saúde — % do plano</label><input id="polAuxSaudePct" type="number" step="0.1" required></div>
-          <div class="field"><label>Auxílio saúde — limite mensal (R$)</label><input id="polAuxSaudeLimite" type="number" step="0.01" required></div>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>Auxílio pós-graduação — % do curso</label><input id="polAuxPosPct" type="number" step="0.1" required></div>
-          <div class="field"><label>Auxílio pós-graduação — limite mensal (R$)</label><input id="polAuxPosLimite" type="number" step="0.01" required></div>
-        </div>
-        <button class="pill-btn" type="submit">Salvar política de benefícios</button>
-      </form>
+      <div id="roBeneficiosPolitica"></div>
     </div>
     <div class="card" style="margin-top:16px;">
       <div class="section-title"><h2>Encargos e provisões (massa salarial completa)</h2></div>
-      <form id="formEncargos">
-        <div class="note" style="margin-bottom:12px;">Fórmula: salário bruto + anuidade CRC (÷12) + ajuda de custo + aux. pós + aux. saúde + VA + VT + 13º (1/12) + férias (1/12) + 1/3 de férias (1/12) + encargos de FGTS sobre as provisões + encargos de multa do FGTS sobre as provisões. Os percentuais abaixo incidem sobre a soma das provisões de 13º e férias.</div>
-        <div class="field-row">
-          <div class="field"><label>FGTS sobre provisões (%)</label><input id="eFgtsProv" type="number" step="0.01" required></div>
-          <div class="field"><label>Multa FGTS sobre provisões (%)</label><input id="eMultaFgtsProv" type="number" step="0.01" required></div>
-        </div>
-        <button class="pill-btn" type="submit">Salvar encargos</button>
-      </form>
+      <div id="roEncargos"></div>
     </div>
     <div class="card" style="margin-top:16px;">
       <div class="section-title"><h2>Piso salarial de referência (SINDCONT/AL)</h2></div>
       <div id="pisoList"></div>
-      <button class="pill-btn secondary" id="btnSalvarPiso" style="margin-top:10px;">Salvar piso salarial</button>
     </div>
   </section>
 
 </main>
 
 <footer>Dados confidenciais da Lancer Contadores Associados — acesso restrito a administradores do artefato.</footer>
-
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal">
-    <h3 id="modalTitle">Funcionário</h3>
-    <form id="formFuncionario">
-      <input type="hidden" id="fCodigoOriginal">
-      <div class="field-row">
-        <div class="field"><label>Código</label><input id="fCodigo" required><div class="note" id="fCodigoNote" style="margin-top:4px;"></div></div>
-        <div class="field"><label>Nome do colaborador</label><input id="fNome" placeholder="[A VERIFICAR]"></div>
-      </div>
-      <div class="field"><label>Setor</label><input id="fSetor" required></div>
-      <div class="field"><label>Cargo atual</label><input id="fCargo" required></div>
-      <div class="field-row">
-        <div class="field"><label>Nível</label>
-          <select id="fNivel">
-            <option>Estagiário</option><option>Auxiliar</option><option>Assistente</option>
-            <option>Analista</option><option>Coordenador/Supervisão</option><option>Prestador PJ</option>
-            <option>Serviços Gerais</option>
-          </select>
-        </div>
-        <div class="field"><label>Status</label>
-          <select id="fStatus"><option>Ativo</option><option>Ativo (PJ)</option><option>Em seleção</option><option>Vaga aberta</option><option>Demitido</option><option>Inativo</option></select>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Data de admissão</label><input id="fAdmissao" type="date"></div>
-        <div class="field"><label>Salário base (R$)</label><input id="fSalario" type="number" step="0.01"></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Última progressão</label><input id="fUltimaProgressao" type="date"><div class="note">Preencha manualmente só se não vier de um registro na aba Progressão.</div></div>
-        <div class="field"><label>Próxima progressão (prevista)</label><input id="fProximaProgressao" type="date"><div class="note">Opcional. Se preenchida, o alerta usa esta data em vez do cálculo por dias corridos.</div></div>
-      </div>
-      <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
-        <label style="margin-bottom:8px;">Benefícios</label>
-        <div class="field-row">
-          <div class="field"><label>Vale-transporte — VT (R$)</label><input id="fVT" type="number" step="0.01"></div>
-          <div class="field"><label>Vale-alimentação — VA (R$)</label><input id="fVA" type="number" step="0.01"></div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label>Auxílio saúde (R$)</label>
-            <input id="fAuxSaude" type="number" step="0.01">
-            <div class="note" id="fAuxSaudeNote" style="margin-top:4px;"></div>
-          </div>
-          <div class="field">
-            <label>Auxílio pós-graduação (R$)</label>
-            <input id="fAuxPos" type="number" step="0.01">
-            <div class="note" id="fAuxPosNote" style="margin-top:4px;"></div>
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>Anuidade CRC (R$)</label><input id="fCRC" type="number" step="0.01"><div class="note">Valor anual — entra na massa salarial dividido por 12.</div></div>
-          <div class="field"><label>Ajuda de custo (R$/mês)</label><input id="fAjudaCusto" type="number" step="0.01"></div>
-        </div>
-      </div>
-      <div class="field"><label>Observações</label><textarea id="fObs" rows="2"></textarea></div>
-      <div id="historicoSalarialWrap" style="display:none; border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
-        <label style="margin-bottom:8px;">Histórico de salários</label>
-        <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
-          <table>
-            <thead><tr><th>Data</th><th>Cargo</th><th>Salário</th><th>Tipo</th><th>Reajuste</th></tr></thead>
-            <tbody id="tblHistoricoSalarial"></tbody>
-          </table>
-        </div>
-      </div>
-      <div id="fDesligamentoFields" style="display:none; border-top:1px solid var(--border); padding-top:12px; margin-top:4px;">
-        <div class="field-row">
-          <div class="field"><label>Data de saída</label><input id="fDataSaida" type="date"></div>
-          <div class="field"><label>Tipo de saída</label>
-            <select id="fTipoSaida"><option>Voluntária</option><option>Involuntária</option></select>
-          </div>
-        </div>
-        <div class="field"><label>Motivo da saída</label><input id="fMotivoSaida" placeholder="ex.: pedido de demissão, término de contrato"></div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="pill-btn ghost" id="btnExcluirFuncionario" style="margin-right:auto;">Excluir</button>
-        <button type="button" class="pill-btn secondary" id="btnCancelarFuncionario">Cancelar</button>
-        <button type="submit" class="pill-btn">Salvar</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="modalLoteBackdrop">
-  <div class="modal">
-    <h3>Aplicar benefícios em lote</h3>
-    <p class="note" style="margin-bottom:14px;"><span id="loteContagem">0</span> funcionário(s) selecionado(s) no Cadastro. Marque abaixo só os campos que quer sobrescrever — os campos desmarcados não são alterados em ninguém.</p>
-    <form id="formLote">
-      <div class="field-row" style="align-items:end;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteVTon" style="width:auto;"> Vale-transporte — VT (R$)</label>
-        <input id="loteVT" type="number" step="0.01" disabled>
-      </div>
-      <div class="field-row" style="align-items:end; margin-top:8px;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteVAon" style="width:auto;"> Vale-alimentação — VA (R$)</label>
-        <input id="loteVA" type="number" step="0.01" disabled>
-      </div>
-      <div class="field-row" style="align-items:end; margin-top:8px;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAuxSaudeOn" style="width:auto;"> Auxílio saúde (R$)</label>
-        <input id="loteAuxSaude" type="number" step="0.01" disabled>
-      </div>
-      <div class="field-row" style="align-items:end; margin-top:8px;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAuxPosOn" style="width:auto;"> Auxílio pós-graduação (R$)</label>
-        <input id="loteAuxPos" type="number" step="0.01" disabled>
-      </div>
-      <div class="field-row" style="align-items:end; margin-top:8px;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteCRCon" style="width:auto;"> Anuidade CRC (R$)</label>
-        <input id="loteCRC" type="number" step="0.01" disabled>
-      </div>
-      <div class="field-row" style="align-items:end; margin-top:8px;">
-        <label style="display:flex; align-items:center; gap:6px; font-weight:400; color:var(--ink);"><input type="checkbox" id="loteAjudaCustoOn" style="width:auto;"> Ajuda de custo (R$/mês)</label>
-        <input id="loteAjudaCusto" type="number" step="0.01" disabled>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="pill-btn secondary" id="btnCancelarLote">Cancelar</button>
-        <button type="submit" class="pill-btn">Aplicar aos selecionados</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="modalImportBackdrop">
-  <div class="modal" style="max-width:720px;">
-    <h3>Importar planilha de funcionários</h3>
-    <p class="note" id="importResumo" style="margin-bottom:12px;">Selecione um arquivo .xlsx para ver a prévia.</p>
-    <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
-      <table>
-        <thead><tr><th>Linha</th><th>Código</th><th>Nome</th><th>Situação</th></tr></thead>
-        <tbody id="tblImportPreview"><tr><td colspan="4" class="empty">Nenhuma linha lida ainda.</td></tr></tbody>
-      </table>
-    </div>
-    <p class="note" style="margin-top:10px;">A importação cria funcionários novos e sobrescreve por completo o cadastro de códigos já existentes. Linhas com problema são ignoradas.</p>
-    <div class="modal-actions">
-      <button type="button" class="pill-btn secondary" id="btnCancelarImportacao">Cancelar</button>
-      <button type="button" class="pill-btn" id="btnConfirmarImportacao" disabled>Confirmar importação</button>
-    </div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -616,7 +381,6 @@
   }
 
   // ---------- state ----------
-  let db = null, userCap = null, canWrite = false;
   const state = {
     funcionarios: new Map(),   // codigo -> {data, version}
     progressoes: [],           // {id, data, version}
@@ -989,14 +753,6 @@
     linhas.push('<div style="white-space:nowrap; margin-top:2px;"><span class="note">Próx.:</span> '+proximaProgressaoCell(d)+'</div>');
     return linhas.join('');
   }
-  const selecionados = new Set();
-  function updateSelecaoUI(visibleTotal){
-    $('qtdSelecionados').textContent = selecionados.size;
-    $('btnAplicarLote').disabled = selecionados.size===0;
-    const total = visibleTotal!=null ? visibleTotal : state.funcionarios.size;
-    $('chkSelecionarTodos').checked = total>0 && selecionados.size===total;
-    $('chkSelecionarTodos').indeterminate = selecionados.size>0 && selecionados.size<total;
-  }
   const camposData = new Set(['dataAdmissao','dataUltimaProgressao']);
   let sortCadastro = { campo:'codigo', dir:'asc' };
   function compararFuncionarios(a, b, campo, dir){
@@ -1045,20 +801,16 @@
   });
   function renderFuncionarios(){
     const tbody = $('tblFuncionarios');
-    [...selecionados].forEach(c=>{ if(!state.funcionarios.has(c)) selecionados.delete(c); });
     atualizarIndicadoresOrdenacao();
     if(state.funcionarios.size===0){
-      tbody.innerHTML = '<tr><td colspan="14" class="empty">Nenhum funcionário cadastrado ainda.</td></tr>';
-      updateSelecaoUI(0);
+      tbody.innerHTML = '<tr><td colspan="12" class="empty">Nenhum funcionário cadastrado ainda.</td></tr>';
       return;
     }
     const rows = [...state.funcionarios.values()]
       .sort((a,b)=> compararFuncionarios(a.data, b.data, sortCadastro.campo, sortCadastro.dir));
     tbody.innerHTML = rows.map(f=>{
       const d = f.data;
-      const checked = selecionados.has(d.codigo) ? 'checked' : '';
       return '<tr>'+
-        '<td><input type="checkbox" class="chk-func" data-codigo="'+d.codigo+'" style="width:auto;" '+checked+'></td>'+
         '<td>'+d.codigo+'</td>'+
         '<td>'+(d.nome||'<span class="badge muted">[A VERIFICAR]</span>')+'</td>'+
         '<td>'+(d.setor||'')+'</td>'+
@@ -1071,25 +823,9 @@
         '<td>'+statusBadge(d.status)+'</td>'+
         '<td class="wrap-cell">'+beneficiosCell(d)+'</td>'+
         '<td>'+fmtBRL(custoMensalFuncionario(d))+'</td>'+
-        '<td><button class="link-btn" data-edit="'+d.codigo+'">Editar</button></td>'+
         '</tr>';
     }).join('');
-    tbody.querySelectorAll('[data-edit]').forEach(btn=>{
-      btn.addEventListener('click', ()=> openFuncionarioModal(btn.dataset.edit));
-    });
-    tbody.querySelectorAll('.chk-func').forEach(chk=>{
-      chk.addEventListener('change', ()=>{
-        if(chk.checked) selecionados.add(chk.dataset.codigo); else selecionados.delete(chk.dataset.codigo);
-        updateSelecaoUI(rows.length);
-      });
-    });
-    updateSelecaoUI(rows.length);
   }
-  $('chkSelecionarTodos').addEventListener('change', (e)=>{
-    if(e.target.checked){ [...state.funcionarios.values()].forEach(f=>selecionados.add(f.data.codigo)); }
-    else { selecionados.clear(); }
-    renderFuncionarios();
-  });
 
   function nomeFuncionario(codigo){
     const f = state.funcionarios.get(codigo);
@@ -1099,481 +835,6 @@
     const nome = nomeFuncionario(codigo);
     return nome ? nome + ' (' + codigo + ')' : codigo + ' — [A VERIFICAR]';
   }
-  function fillFuncionarioSelects(){
-    const codes = [...state.funcionarios.values()]
-      .filter(f=> f.data.status!=='Demitido' && f.data.status!=='Vaga aberta')
-      .map(f=>f.data.codigo).sort();
-    const sortedByNome = [...codes].sort((a,b)=> nomeOuCodigo(a).localeCompare(nomeOuCodigo(b), 'pt-BR'));
-    ['avCodigo','prCodigo'].forEach(id=>{
-      const sel = $(id); const current = sel.value;
-      sel.innerHTML = sortedByNome.map(c=>'<option value="'+c+'">'+nomeOuCodigo(c)+'</option>').join('');
-      if(codes.includes(current)) sel.value = current;
-    });
-  }
-
-  function toggleDesligamentoFields(){
-    $('fDesligamentoFields').style.display = ($('fStatus').value === 'Demitido') ? 'block' : 'none';
-  }
-  function gerarProximoCodigo(){
-    let melhor = { prefixo:'C', numero:0, largura:2 };
-    state.funcionarios.forEach((_f, cod)=>{
-      const m = String(cod).match(/^([A-Za-zÀ-ÿ]*)(\d+)$/);
-      if(!m) return;
-      const numero = parseInt(m[2], 10);
-      if(numero > melhor.numero){
-        melhor = { prefixo: m[1], numero, largura: m[2].length };
-      }
-    });
-    let numero = melhor.numero + 1;
-    const gerarComNumero = (n)=>{
-      let s = String(n);
-      while(s.length < melhor.largura) s = '0'+s;
-      return melhor.prefixo + s;
-    };
-    let candidato = gerarComNumero(numero);
-    while(state.funcionarios.has(candidato)){ numero++; candidato = gerarComNumero(numero); }
-    return candidato;
-  }
-  function openFuncionarioModal(codigo){
-    resetBotaoExcluir();
-    const isNew = !codigo;
-    $('modalTitle').textContent = isNew ? 'Novo funcionário' : 'Editar ' + codigo;
-    const codigoParaExibir = isNew ? gerarProximoCodigo() : codigo;
-    $('fCodigoOriginal').value = codigo||'';
-    $('fCodigo').value = codigoParaExibir;
-    $('fCodigo').disabled = true;
-    $('fCodigoNote').textContent = isNew ? 'Gerado automaticamente — próximo código disponível.' : '';
-    $('btnExcluirFuncionario').style.display = isNew ? 'none':'inline-block';
-    if(!isNew){
-      const d = state.funcionarios.get(codigo).data;
-      $('fNome').value = d.nome||'';
-      $('fSetor').value = d.setor||'';
-      $('fCargo').value = d.cargo||'';
-      $('fNivel').value = d.nivel||'Analista';
-      $('fStatus').value = d.status||'Ativo';
-      $('fAdmissao').value = d.dataAdmissao||'';
-      $('fSalario').value = d.salarioBase!=null ? d.salarioBase : '';
-      $('fUltimaProgressao').value = d.dataUltimaProgressao||'';
-      $('fProximaProgressao').value = d.dataProximaProgressao||'';
-      $('fVT').value = d.vtValor!=null ? d.vtValor : '';
-      $('fVA').value = d.vaValor!=null ? d.vaValor : '';
-      $('fCRC').value = d.crcValor!=null ? d.crcValor : '';
-      $('fAjudaCusto').value = d.ajudaCustoValor!=null ? d.ajudaCustoValor : '';
-      $('fAuxSaude').value = d.auxSaudeValor!=null ? d.auxSaudeValor : '';
-      $('fAuxPos').value = d.auxPosValor!=null ? d.auxPosValor : '';
-      $('fObs').value = d.observacoes||'';
-      $('fDataSaida').value = d.dataSaida||'';
-      $('fMotivoSaida').value = d.motivoSaida||'';
-      $('fTipoSaida').value = d.tipoSaida||'Voluntária';
-      $('historicoSalarialWrap').style.display = 'block';
-      renderHistoricoSalarial(codigo);
-    } else {
-      ['fNome','fSetor','fCargo','fAdmissao','fSalario','fUltimaProgressao','fProximaProgressao','fVT','fVA','fCRC','fAjudaCusto','fAuxSaude','fAuxPos','fObs','fDataSaida','fMotivoSaida'].forEach(id=>$(id).value='');
-      $('fNivel').value='Analista'; $('fStatus').value='Ativo'; $('fTipoSaida').value='Voluntária';
-      $('historicoSalarialWrap').style.display = 'none';
-      $('tblHistoricoSalarial').innerHTML = '';
-    }
-    updateBeneficioNotes();
-    toggleDesligamentoFields();
-    $('modalBackdrop').classList.add('open');
-  }
-  function renderHistoricoSalarial(codigo){
-    const f = state.funcionarios.get(codigo);
-    const regs = state.progressoes
-      .map(p=>p.data)
-      .filter(r=>r.codigo===codigo)
-      .slice()
-      .sort((a,b)=>(a.data||'').localeCompare(b.data||''));
-    const linhas = [];
-    if(f && f.data.dataAdmissao){
-      const salarioInicial = regs.length ? regs[0].salarioAnterior : f.data.salarioBase;
-      linhas.push({ data:f.data.dataAdmissao, cargo:f.data.cargo||'', salario:salarioInicial, tipo:'Admissão', pct:null });
-    }
-    regs.forEach(r=>{
-      linhas.push({ data:r.data, cargo:r.cargoNovo||'', salario:r.salarioNovo, tipo:r.tipo||'', pct:r.pctReajuste });
-    });
-    linhas.sort((a,b)=>(b.data||'').localeCompare(a.data||''));
-    const tbody = $('tblHistoricoSalarial');
-    if(linhas.length===0){
-      tbody.innerHTML = '<tr><td colspan="5" class="empty">Sem histórico registrado ainda.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = linhas.map(l=>
-      '<tr><td>'+fmtDate(l.data)+'</td><td>'+l.cargo+'</td><td>'+fmtBRL(l.salario)+'</td><td>'+l.tipo+'</td><td>'+(l.pct!=null ? fmtPct(l.pct) : '–')+'</td></tr>'
-    ).join('');
-  }
-  function updateBeneficioNotes(){
-    const pol = state.config.beneficiosPolitica || {};
-    const sLim = pol.auxSaudeLimite, sPct = pol.auxSaudePct;
-    const pLim = pol.auxPosLimite, pPct = pol.auxPosPct;
-    $('fAuxSaudeNote').textContent = 'Política: '+(sPct??'–')+'% do plano, limitado a '+fmtBRL(sLim);
-    $('fAuxPosNote').textContent = 'Política: '+(pPct??'–')+'% do curso, limitado a '+fmtBRL(pLim);
-    const vS = Number($('fAuxSaude').value), vP = Number($('fAuxPos').value);
-    $('fAuxSaudeNote').className = 'note' + (sLim!=null && vS>sLim ? ' bad-note':'');
-    $('fAuxPosNote').className = 'note' + (pLim!=null && vP>pLim ? ' bad-note':'');
-    if(sLim!=null && vS>sLim) $('fAuxSaudeNote').style.color='var(--danger)'; else $('fAuxSaudeNote').style.color='';
-    if(pLim!=null && vP>pLim) $('fAuxPosNote').style.color='var(--danger)'; else $('fAuxPosNote').style.color='';
-  }
-  ['fAuxSaude','fAuxPos'].forEach(id=>$(id).addEventListener('input', updateBeneficioNotes));
-  $('fStatus').addEventListener('change', toggleDesligamentoFields);
-  $('btnNovoFuncionario').addEventListener('click', ()=>openFuncionarioModal(null));
-  $('btnCancelarFuncionario').addEventListener('click', ()=> $('modalBackdrop').classList.remove('open'));
-  $('modalBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalBackdrop') $('modalBackdrop').classList.remove('open'); });
-
-  // ---------- aplicar benefícios em lote ----------
-  const loteCampos = [
-    {chk:'loteVTon', inp:'loteVT', campo:'vtValor'},
-    {chk:'loteVAon', inp:'loteVA', campo:'vaValor'},
-    {chk:'loteAuxSaudeOn', inp:'loteAuxSaude', campo:'auxSaudeValor'},
-    {chk:'loteAuxPosOn', inp:'loteAuxPos', campo:'auxPosValor'},
-    {chk:'loteCRCon', inp:'loteCRC', campo:'crcValor'},
-    {chk:'loteAjudaCustoOn', inp:'loteAjudaCusto', campo:'ajudaCustoValor'},
-  ];
-  loteCampos.forEach(lc=>{
-    $(lc.chk).addEventListener('change', ()=>{ $(lc.inp).disabled = !$(lc.chk).checked; });
-  });
-  $('btnAplicarLote').addEventListener('click', ()=>{
-    if(selecionados.size===0) return;
-    $('loteContagem').textContent = selecionados.size;
-    $('formLote').reset();
-    loteCampos.forEach(lc=>{ $(lc.inp).disabled = true; });
-    $('modalLoteBackdrop').classList.add('open');
-  });
-  $('btnCancelarLote').addEventListener('click', ()=> $('modalLoteBackdrop').classList.remove('open'));
-  $('modalLoteBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalLoteBackdrop') $('modalLoteBackdrop').classList.remove('open'); });
-
-  // ---------- importar planilha ----------
-  const NIVEIS_VALIDOS = ['Estagiário','Auxiliar','Assistente','Analista','Coordenador/Supervisão','Prestador PJ','Serviços Gerais'];
-  const STATUS_VALIDOS = ['Ativo','Ativo (PJ)','Em seleção','Vaga aberta','Demitido','Inativo'];
-  const TIPO_SAIDA_VALIDOS = ['Voluntária','Involuntária'];
-  const HEADER_ALIASES = {
-    'codigo':'codigo', 'nome':'nome', 'setor':'setor', 'cargo':'cargo', 'nivel':'nivel', 'status':'status',
-    'data de admissao':'dataAdmissao', 'admissao':'dataAdmissao', 'data admissao':'dataAdmissao',
-    'salario base':'salarioBase', 'salario':'salarioBase', 'salario base rs':'salarioBase',
-    'data ultima progressao':'dataUltimaProgressao', 'ultima progressao':'dataUltimaProgressao',
-    'data proxima progressao':'dataProximaProgressao', 'proxima progressao':'dataProximaProgressao',
-    'vt':'vtValor', 'vale transporte':'vtValor', 'vale transporte rs':'vtValor',
-    'va':'vaValor', 'vale alimentacao':'vaValor', 'vale alimentacao rs':'vaValor',
-    'auxilio saude':'auxSaudeValor', 'auxilio saude rs':'auxSaudeValor',
-    'auxilio pos graduacao':'auxPosValor', 'auxilio pos':'auxPosValor', 'auxilio pos graduacao rs':'auxPosValor',
-    'anuidade crc':'crcValor', 'crc':'crcValor',
-    'ajuda de custo':'ajudaCustoValor', 'ajuda de custo rs':'ajudaCustoValor',
-    'data de saida':'dataSaida', 'data saida':'dataSaida',
-    'tipo de saida':'tipoSaida', 'tipo saida':'tipoSaida',
-    'motivo de saida':'motivoSaida', 'motivo da saida':'motivoSaida', 'motivo saida':'motivoSaida',
-    'observacoes':'observacoes',
-  };
-  function normalizar(s){
-    let str = String(s==null?'':s);
-    str = str.replace(/\(?\s*r\$\s*\)?/gi, ' '); // remove marcador monetario "(R$)"/"R$" sem deixar letra solta
-    str = str.replace(/[-_\/]/g, ' '); // hifen/underscore/barra viram espaco, para nao colar palavras
-    str = str.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-    return str.replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
-  }
-  function matchValor(raw, lista){
-    if(raw==null || String(raw).trim()==='') return null;
-    const norm = normalizar(raw);
-    const found = lista.find(v=> normalizar(v)===norm);
-    return found || null;
-  }
-  function parseNumeroBR(raw){
-    if(raw==null || raw==='') return null;
-    if(typeof raw==='number') return raw;
-    let s = String(raw).trim().replace(/[Rr]\$/g,'').trim();
-    if(s==='') return null;
-    if(s.indexOf(',')>-1){ s = s.replace(/\./g,'').replace(',', '.'); }
-    const n = parseFloat(s);
-    return isNaN(n) ? null : n;
-  }
-  function parseDataCell(raw){
-    if(raw==null || raw==='') return null;
-    if(raw instanceof Date){
-      const y=raw.getUTCFullYear(), m=raw.getUTCMonth()+1, d=raw.getUTCDate();
-      return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    }
-    if(typeof raw === 'number'){
-      const ms = Date.UTC(1899,11,30) + raw*86400000;
-      return new Date(ms).toISOString().slice(0,10);
-    }
-    const s = String(raw).trim();
-    let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if(m){
-      let [,dd,mm,yyyy] = m;
-      if(yyyy.length===2) yyyy = '20'+yyyy;
-      return yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');
-    }
-    m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if(m) return m[0].slice(0,10);
-    return null;
-  }
-  const importState = { resultados: [] };
-  function renderImportPreview(){
-    const resultados = importState.resultados;
-    const validos = resultados.filter(r=>r.erros.length===0);
-    $('importResumo').textContent = resultados.length+' linha(s) na planilha — '+validos.length+' válida(s), '+(resultados.length-validos.length)+' com problema(s).';
-    const tbody = $('tblImportPreview');
-    tbody.innerHTML = resultados.map(r=>{
-      const okBadge = r.erros.length===0
-        ? '<span class="badge good">pronta para importar</span>'
-        : '<span class="badge danger" title="'+r.erros.join('; ').replace(/"/g,'&quot;')+'">'+r.erros.join('; ')+'</span>';
-      return '<tr><td>'+r.linha+'</td><td>'+(r.data.codigo||'')+'</td><td>'+(r.data.nome||'')+'</td><td>'+okBadge+'</td></tr>';
-    }).join('') || '<tr><td colspan="4" class="empty">Nenhuma linha encontrada.</td></tr>';
-    $('btnConfirmarImportacao').disabled = validos.length===0;
-  }
-  async function processarPlanilha(file){
-    try{
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, {type:'array', cellDates:true});
-      const sheetName = wb.SheetNames.find(n=> normalizar(n)!=='premissas') || wb.SheetNames[0];
-      const ws = wb.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
-      if(rows.length===0){ toast('Planilha vazia ou sem dados na primeira aba.'); return; }
-      const headerKeys = Object.keys(rows[0]);
-      const headerFieldMap = {};
-      headerKeys.forEach(h=>{ const campo = HEADER_ALIASES[normalizar(h)]; if(campo) headerFieldMap[h]=campo; });
-      const codigosVistos = new Set();
-      const resultados = rows.map((row, idx)=>{
-        const erros = []; const d = {};
-        headerKeys.forEach(h=>{
-          const campo = headerFieldMap[h]; if(!campo) return;
-          const raw = row[h];
-          switch(campo){
-            case 'codigo': d.codigo = raw!=null ? String(raw).trim() : ''; break;
-            case 'nome': d.nome = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
-            case 'setor': d.setor = raw!=null ? String(raw).trim() : ''; break;
-            case 'cargo': d.cargo = raw!=null ? String(raw).trim() : ''; break;
-            case 'nivel': { const v = matchValor(raw, NIVEIS_VALIDOS); if(raw && !v) erros.push('nível "'+raw+'" não reconhecido'); d.nivel = v || 'Analista'; break; }
-            case 'status': { const v = matchValor(raw, STATUS_VALIDOS); if(raw && !v) erros.push('status "'+raw+'" não reconhecido'); d.status = v || 'Ativo'; break; }
-            case 'dataAdmissao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de admissão inválida'); d.dataAdmissao = v; break; }
-            case 'dataUltimaProgressao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de última progressão inválida'); d.dataUltimaProgressao = v; break; }
-            case 'dataProximaProgressao': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de próxima progressão inválida'); d.dataProximaProgressao = v; break; }
-            case 'salarioBase': d.salarioBase = parseNumeroBR(raw); break;
-            case 'vtValor': d.vtValor = parseNumeroBR(raw); break;
-            case 'vaValor': d.vaValor = parseNumeroBR(raw); break;
-            case 'auxSaudeValor': d.auxSaudeValor = parseNumeroBR(raw); break;
-            case 'auxPosValor': d.auxPosValor = parseNumeroBR(raw); break;
-            case 'crcValor': d.crcValor = parseNumeroBR(raw); break;
-            case 'ajudaCustoValor': d.ajudaCustoValor = parseNumeroBR(raw); break;
-            case 'dataSaida': { const v = parseDataCell(raw); if(raw && !v) erros.push('data de saída inválida'); d.dataSaida = v; break; }
-            case 'tipoSaida': { const v = matchValor(raw, TIPO_SAIDA_VALIDOS); if(raw && !v) erros.push('tipo de saída "'+raw+'" não reconhecido'); d.tipoSaida = v; break; }
-            case 'motivoSaida': d.motivoSaida = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
-            case 'observacoes': d.observacoes = (raw!=null && String(raw).trim()) ? String(raw).trim() : null; break;
-          }
-        });
-        if(!d.codigo) erros.push('código em branco');
-        if(!d.setor) erros.push('setor em branco');
-        if(!d.cargo) erros.push('cargo em branco');
-        if(d.status==='Demitido'){
-          if(!d.tipoSaida) d.tipoSaida = 'Voluntária';
-        } else {
-          d.dataSaida = null; d.tipoSaida = null; d.motivoSaida = null;
-        }
-        if(d.codigo){
-          if(codigosVistos.has(d.codigo)) erros.push('código duplicado na planilha');
-          else codigosVistos.add(d.codigo);
-        }
-        return { linha: idx+2, data: d, erros };
-      });
-      importState.resultados = resultados;
-      renderImportPreview();
-      $('modalImportBackdrop').classList.add('open');
-    }catch(err){
-      toast('Não foi possível ler a planilha: '+(err&&err.message||err));
-    }
-  }
-  $('btnImportarPlanilha').addEventListener('click', ()=>{
-    if(!requireWrite()) return;
-    $('inputImportarPlanilha').value = '';
-    $('inputImportarPlanilha').click();
-  });
-  $('inputImportarPlanilha').addEventListener('change', (e)=>{
-    const file = e.target.files && e.target.files[0];
-    if(file) processarPlanilha(file);
-  });
-  $('btnCancelarImportacao').addEventListener('click', ()=> $('modalImportBackdrop').classList.remove('open'));
-  $('modalImportBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalImportBackdrop') $('modalImportBackdrop').classList.remove('open'); });
-  $('btnConfirmarImportacao').addEventListener('click', async ()=>{
-    if(!requireWrite()) return;
-    const validos = importState.resultados.filter(r=>r.erros.length===0);
-    if(validos.length===0) return;
-    $('btnConfirmarImportacao').disabled = true;
-    try{
-      const statusAnteriorPorCodigo = new Map();
-      validos.forEach(r=>{
-        const existente = state.funcionarios.get(r.data.codigo);
-        statusAnteriorPorCodigo.set(r.data.codigo, existente ? (existente.data.status||'') : '');
-      });
-      await Promise.all(validos.map(r => db.doc('funcionarios/'+r.data.codigo).set(r.data)));
-      const novosDesligamentos = validos.filter(r=>
-        r.data.status==='Demitido' && statusAnteriorPorCodigo.get(r.data.codigo)!=='Demitido' && r.data.dataSaida
-      );
-      if(novosDesligamentos.length){
-        await Promise.all(novosDesligamentos.map(r=>{
-          const demId = 'dem_' + r.data.codigo + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-          return db.doc('desligamentos/'+demId).set({
-            codigo: r.data.codigo, setor: r.data.setor, cargo: r.data.cargo, nivel: r.data.nivel,
-            dataSaida: r.data.dataSaida, motivo: r.data.motivoSaida, tipo: r.data.tipoSaida,
-            salarioNaSaida: r.data.salarioBase,
-          });
-        }));
-      }
-      $('modalImportBackdrop').classList.remove('open');
-      toast(validos.length+' funcionário(s) importado(s) com sucesso'+(novosDesligamentos.length ? ' ('+novosDesligamentos.length+' novo(s) desligamento(s) registrado(s)).' : '.'));
-    }catch(err){
-      toast('Erro ao importar: '+(err&&err.message||err));
-    } finally {
-      $('btnConfirmarImportacao').disabled = false;
-    }
-  });
-
-  $('formLote').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    const ativos = loteCampos.filter(lc=>$(lc.chk).checked);
-    if(ativos.length===0){ toast('Marque ao menos um benefício para aplicar.'); return; }
-    const patch = {};
-    ativos.forEach(lc=>{ patch[lc.campo] = $(lc.inp).value ? Number($(lc.inp).value) : null; });
-    const codigos = [...selecionados];
-    try{
-      await Promise.all(codigos.map(cod => db.doc('funcionarios/'+cod).update(patch)));
-      $('modalLoteBackdrop').classList.remove('open');
-      toast('Benefícios aplicados a ' + codigos.length + ' funcionário(s).');
-    }catch(err){ toast('Erro ao aplicar em lote: '+(err&&err.message||err)); }
-  });
-
-  $('formFuncionario').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    const original = $('fCodigoOriginal').value;
-    const codigo = $('fCodigo').value.trim();
-    if(!codigo){ toast('Informe o código.'); return; }
-    const novoStatus = $('fStatus').value;
-    const existing = original && state.funcionarios.get(original);
-    const statusAnterior = existing ? (existing.data.status||'') : '';
-    const data = {
-      codigo, nome: $('fNome').value.trim() || null, setor: $('fSetor').value.trim(), cargo: $('fCargo').value.trim(),
-      nivel: $('fNivel').value, status: novoStatus,
-      dataAdmissao: $('fAdmissao').value || null,
-      salarioBase: $('fSalario').value ? Number($('fSalario').value) : null,
-      vtValor: $('fVT').value ? Number($('fVT').value) : null,
-      vaValor: $('fVA').value ? Number($('fVA').value) : null,
-      crcValor: $('fCRC').value ? Number($('fCRC').value) : null,
-      ajudaCustoValor: $('fAjudaCusto').value ? Number($('fAjudaCusto').value) : null,
-      auxSaudeValor: $('fAuxSaude').value ? Number($('fAuxSaude').value) : null,
-      auxPosValor: $('fAuxPos').value ? Number($('fAuxPos').value) : null,
-      observacoes: $('fObs').value.trim() || null,
-      dataUltimaProgressao: $('fUltimaProgressao').value || null,
-      dataProximaProgressao: $('fProximaProgressao').value || null,
-      dataSaida: novoStatus==='Demitido' ? ($('fDataSaida').value || null) : null,
-      motivoSaida: novoStatus==='Demitido' ? ($('fMotivoSaida').value.trim() || null) : null,
-      tipoSaida: novoStatus==='Demitido' ? $('fTipoSaida').value : null,
-    };
-    try{
-      if(existing){
-        await db.doc('funcionarios/'+original).set(data);
-      } else {
-        await db.doc('funcionarios/'+codigo).set(data);
-      }
-      if(existing){
-        const salAnt = existing.data.salarioBase!=null ? Number(existing.data.salarioBase) : null;
-        const salNovo = data.salarioBase!=null ? Number(data.salarioBase) : null;
-        if(salAnt!==salNovo && (salAnt!=null || salNovo!=null)){
-          const pct = (salAnt && salNovo) ? (salNovo-salAnt)/salAnt*100 : null;
-          const prId = 'pr_' + codigo + '_' + Date.now().toString(36);
-          await db.doc('progressoes/'+prId).set({
-            codigo, cargoAnterior: existing.data.cargo||'', cargoNovo: data.cargo||'',
-            tipo: (existing.data.cargo||'')!==(data.cargo||'') ? 'Vertical' : 'Horizontal',
-            data: todayISO(), salarioAnterior: salAnt, salarioNovo: salNovo, pctReajuste: pct,
-            observacoes: 'Registrado automaticamente a partir da edição do cadastro.',
-          });
-        }
-      }
-      if(novoStatus==='Demitido' && statusAnterior!=='Demitido' && data.dataSaida){
-        const demId = 'dem_' + codigo + '_' + Date.now().toString(36);
-        await db.doc('desligamentos/'+demId).set({
-          codigo, setor: data.setor, cargo: data.cargo, nivel: data.nivel,
-          dataSaida: data.dataSaida, motivo: data.motivoSaida, tipo: data.tipoSaida,
-          salarioNaSaida: data.salarioBase,
-        });
-      }
-      $('modalBackdrop').classList.remove('open');
-      toast('Funcionário salvo.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
-  let confirmandoExclusao = false;
-  let confirmExclusaoTimeout = null;
-  function resetBotaoExcluir(){
-    confirmandoExclusao = false;
-    if(confirmExclusaoTimeout){ clearTimeout(confirmExclusaoTimeout); confirmExclusaoTimeout = null; }
-    const btn = $('btnExcluirFuncionario');
-    btn.textContent = 'Excluir';
-    btn.classList.remove('danger');
-    btn.classList.add('ghost');
-  }
-  $('btnExcluirFuncionario').addEventListener('click', async ()=>{
-    if(!requireWrite()) return;
-    const codigo = $('fCodigoOriginal').value;
-    if(!codigo) return;
-    if(!confirmandoExclusao){
-      confirmandoExclusao = true;
-      const btn = $('btnExcluirFuncionario');
-      btn.textContent = 'Confirmar exclusão de ' + codigo + '?';
-      btn.classList.remove('ghost');
-      btn.classList.add('danger');
-      confirmExclusaoTimeout = setTimeout(resetBotaoExcluir, 4000);
-      return;
-    }
-    resetBotaoExcluir();
-    try{
-      await db.doc('funcionarios/'+codigo).delete();
-      $('modalBackdrop').classList.remove('open');
-      toast('Funcionário excluído.');
-    }catch(err){ toast('Erro ao excluir: '+(err&&err.message||err)); }
-  });
-
-  // ---------- avaliação ----------
-  function computeNota(scores, pesos){
-    const vals = [scores.tecnica, scores.produtividade, scores.qualidade, scores.prazos, scores.equipe];
-    if(vals.some(v=>v==null || isNaN(v))) return null;
-    return scores.tecnica*pesos.tecnica/100 + scores.produtividade*pesos.produtividade/100 +
-           scores.qualidade*pesos.qualidade/100 + scores.prazos*pesos.prazos/100 + scores.equipe*pesos.equipe/100;
-  }
-  function classificar(nota){
-    if(nota==null) return {classificacao:'', elegivel:''};
-    if(nota>=9) return {classificacao:'Excelente', elegivel:'Sim'};
-    if(nota>=7) return {classificacao:'Bom', elegivel:'Sim'};
-    if(nota>=5) return {classificacao:'Regular', elegivel:'Não'};
-    return {classificacao:'Abaixo do esperado', elegivel:'Não'};
-  }
-  function previewNota(){
-    const scores = { tecnica:Number($('avTec').value), produtividade:Number($('avProd').value),
-      qualidade:Number($('avQual').value), prazos:Number($('avPrazo').value), equipe:Number($('avEquipe').value) };
-    const nota = computeNota(scores, state.config.pesos);
-    $('avNotaPreview').textContent = nota==null ? 'Preencha as cinco notas para calcular a nota final ponderada.' :
-      'Nota final ponderada: ' + nota.toFixed(2) + ' — ' + classificar(nota).classificacao;
-  }
-  ['avTec','avProd','avQual','avPrazo','avEquipe'].forEach(id=> $(id).addEventListener('input', previewNota));
-
-  $('formAvaliacao').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    const scores = { tecnica:Number($('avTec').value), produtividade:Number($('avProd').value),
-      qualidade:Number($('avQual').value), prazos:Number($('avPrazo').value), equipe:Number($('avEquipe').value) };
-    const nota = computeNota(scores, state.config.pesos);
-    const cls = classificar(nota);
-    const id = 'av_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-    const data = {
-      codigo: $('avCodigo').value, periodo: $('avPeriodo').value.trim(), avaliador: $('avAvaliador').value.trim(),
-      scores, notaFinal: nota, classificacao: cls.classificacao, elegivel: cls.elegivel,
-      criadoEm: todayISO(),
-    };
-    try{
-      await db.doc('avaliacoes/'+id).set(data);
-      $('formAvaliacao').reset();
-      $('avNotaPreview').textContent='';
-      toast('Avaliação registrada.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
 
   function renderAvaliacoes(){
     const tbody = $('tblAvaliacoes');
@@ -1588,41 +849,6 @@
   }
 
   // ---------- progressão ----------
-  function previewReajuste(){
-    const ant = Number($('prSalAnt').value), novo = Number($('prSalNovo').value);
-    if(!ant || !novo){ $('prReajustePreview').textContent=''; return; }
-    const pct = (novo-ant)/ant*100;
-    $('prReajustePreview').textContent = 'Reajuste: ' + fmtPct(pct);
-  }
-  ['prSalAnt','prSalNovo'].forEach(id=>$(id).addEventListener('input', previewReajuste));
-
-  $('formProgressao').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    const codigo = $('prCodigo').value;
-    if(!codigo){ toast('Cadastre um funcionário primeiro.'); return; }
-    const ant = Number($('prSalAnt').value), novo = Number($('prSalNovo').value);
-    const pct = ant ? (novo-ant)/ant*100 : null;
-    const id = 'pr_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-    const data = {
-      codigo, cargoAnterior: $('prCargoAnt').value.trim(), cargoNovo: $('prCargoNovo').value.trim(),
-      tipo: $('prTipo').value, data: $('prData').value, salarioAnterior: ant, salarioNovo: novo,
-      pctReajuste: pct, observacoes: $('prObs').value.trim() || null,
-    };
-    try{
-      const existing = state.funcionarios.get(codigo);
-      await db.doc('progressoes/'+id).set(data);
-      if(existing){
-        await db.doc('funcionarios/'+codigo).update({
-          cargo: data.cargoNovo, salarioBase: novo, dataUltimaProgressao: data.data, dataProximaProgressao: null, nivel: existing.data.nivel,
-        });
-      }
-      $('formProgressao').reset();
-      $('prReajustePreview').textContent='';
-      toast('Progressão registrada e cadastro atualizado.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
-
   function renderProgressoes(){
     const tbody = $('tblProgressoes');
     if(state.progressoes.length===0){ tbody.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma progressão registrada ainda.</td></tr>'; return; }
@@ -1634,133 +860,52 @@
     }).join('');
   }
 
-  // ---------- parâmetros ----------
+  // ---------- parâmetros (somente consulta) ----------
   function renderParametros(){
-    $('pFaturamento').value = state.config.faturamentoMensal ?? '';
-    $('pPool').value = state.config.poolMeritoPct ?? '';
-    $('pAlerta').value = state.config.intervaloAlertaDias ?? '';
-    const p = state.config.pesos || {};
-    $('wTec').value = p.tecnica ?? ''; $('wProd').value = p.produtividade ?? '';
-    $('wQual').value = p.qualidade ?? ''; $('wPrazo').value = p.prazos ?? ''; $('wEquipe').value = p.equipe ?? '';
-    updateWeightsTotal();
-    const bp = state.config.beneficiosPolitica || {};
-    $('polAuxSaudePct').value = bp.auxSaudePct ?? '';
-    $('polAuxSaudeLimite').value = bp.auxSaudeLimite ?? '';
-    $('polAuxPosPct').value = bp.auxPosPct ?? '';
-    $('polAuxPosLimite').value = bp.auxPosLimite ?? '';
-    const ep = state.config.encargosPct || {};
-    $('eFgtsProv').value = ep.fgtsProvisoes ?? '';
-    $('eMultaFgtsProv').value = ep.multaFgtsProvisoes ?? '';
+    const c = state.config;
+    $('roParamsFin').innerHTML =
+      '<div class="field"><label>Faturamento mensal de referência</label><div>'+fmtBRL(c.faturamentoMensal)+'</div></div>'+
+      '<div class="field"><label>% do pool de mérito (sobre folha bruta anual)</label><div>'+fmtPct(c.poolMeritoPct)+'</div></div>'+
+      '<div class="field"><label>Janela de alerta de progressão</label><div>'+(c.intervaloAlertaDias??'–')+' dias</div></div>';
+    const p = c.pesos || {};
+    const pesosLabels = {tecnica:'Competências técnicas', produtividade:'Produtividade/volumetria', qualidade:'Qualidade da entrega', prazos:'Cumprimento de prazos', equipe:'Trabalho em equipe'};
+    $('roPesos').innerHTML = Object.keys(pesosLabels).map(k=>
+      '<div class="field"><label>'+pesosLabels[k]+'</label><div>'+(p[k]??'–')+'%</div></div>'
+    ).join('');
+    const bp = c.beneficiosPolitica || {};
+    $('roBeneficiosPolitica').innerHTML =
+      '<div class="field"><label>Auxílio saúde — % do plano</label><div>'+(bp.auxSaudePct??'–')+'%</div></div>'+
+      '<div class="field"><label>Auxílio saúde — limite mensal</label><div>'+fmtBRL(bp.auxSaudeLimite)+'</div></div>'+
+      '<div class="field"><label>Auxílio pós-graduação — % do curso</label><div>'+(bp.auxPosPct??'–')+'%</div></div>'+
+      '<div class="field"><label>Auxílio pós-graduação — limite mensal</label><div>'+fmtBRL(bp.auxPosLimite)+'</div></div>';
+    const ep = c.encargosPct || {};
+    $('roEncargos').innerHTML =
+      '<div class="field"><label>FGTS sobre provisões</label><div>'+(ep.fgtsProvisoes??'–')+'%</div></div>'+
+      '<div class="field"><label>Multa FGTS sobre provisões</label><div>'+(ep.multaFgtsProvisoes??'–')+'%</div></div>';
     renderPiso();
   }
-  function updateWeightsTotal(){
-    const vals = ['wTec','wProd','wQual','wPrazo','wEquipe'].map(id=>Number($(id).value)||0);
-    const total = vals.reduce((a,b)=>a+b,0);
-    const el = $('weightsTotal');
-    el.textContent = 'Total: ' + total + '%';
-    el.className = 'weights-total ' + (total===100 ? 'ok':'bad');
-  }
-  ['wTec','wProd','wQual','wPrazo','wEquipe'].forEach(id=>$(id).addEventListener('input', updateWeightsTotal));
-
-  $('formParamsFin').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    try{
-      await db.doc('config/parametros').update({
-        faturamentoMensal: Number($('pFaturamento').value),
-        poolMeritoPct: Number($('pPool').value),
-        intervaloAlertaDias: Number($('pAlerta').value),
-      });
-      toast('Parâmetros financeiros salvos.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
-
-  $('formBeneficiosPolitica').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    try{
-      await db.doc('config/parametros').update({
-        beneficiosPolitica: {
-          auxSaudePct: Number($('polAuxSaudePct').value),
-          auxSaudeLimite: Number($('polAuxSaudeLimite').value),
-          auxPosPct: Number($('polAuxPosPct').value),
-          auxPosLimite: Number($('polAuxPosLimite').value),
-        }
-      });
-      toast('Política de benefícios salva.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
-
-  $('formEncargos').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    try{
-      await db.doc('config/parametros').update({
-        encargosPct: {
-          fgtsProvisoes: Number($('eFgtsProv').value),
-          multaFgtsProvisoes: Number($('eMultaFgtsProv').value),
-        }
-      });
-      toast('Encargos e provisões salvos.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
-
-  $('formPesos').addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    if(!requireWrite()) return;
-    const pesos = { tecnica:Number($('wTec').value), produtividade:Number($('wProd').value),
-      qualidade:Number($('wQual').value), prazos:Number($('wPrazo').value), equipe:Number($('wEquipe').value) };
-    const total = pesos.tecnica+pesos.produtividade+pesos.qualidade+pesos.prazos+pesos.equipe;
-    if(total!==100){ toast('Os pesos devem somar 100%. Total atual: '+total+'%.'); return; }
-    try{
-      await db.doc('config/parametros').update({ pesos });
-      toast('Pesos de avaliação salvos.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
 
   function renderPiso(){
     const piso = state.config.piso || {};
     const keys = Object.keys(piso);
     const el = $('pisoList');
     if(keys.length===0){ el.innerHTML = '<div class="empty">Nenhum piso cadastrado.</div>'; return; }
-    el.innerHTML = keys.map((k,i)=>
-      '<div class="piso-row"><label style="margin:0;">'+k+'</label>'+
-      '<input data-piso-key="'+k+'" type="number" step="0.01" value="'+(piso[k]??'')+'"></div>'
+    el.innerHTML = keys.map(k=>
+      '<div class="piso-row"><label style="margin:0;">'+k+'</label><div>'+fmtBRL(piso[k])+'</div></div>'
     ).join('');
   }
-  $('btnSalvarPiso').addEventListener('click', async ()=>{
-    if(!requireWrite()) return;
-    const piso = {};
-    document.querySelectorAll('[data-piso-key]').forEach(inp=>{ piso[inp.dataset.pisoKey] = Number(inp.value)||0; });
-    try{
-      await db.doc('config/parametros').update({ piso });
-      toast('Piso salarial salvo.');
-    }catch(err){ toast('Erro ao salvar: '+(err&&err.message||err)); }
-  });
 
-  function requireWrite(){
-    if(!db){
-      $('bannerForaClaude').style.display = 'block';
-      toast('Sem conexão com os dados. Abra o artefato pelo link no aviso no topo da página.');
-      return false;
-    }
-    if(!canWrite){ toast('Você não tem permissão de edição neste artefato.'); return false; }
-    return true;
-  }
-
-  // ---------- connection / subscriptions ----------
-  function setStatus(ok, text, semConexao){
+  // ---------- connection ----------
+  function setStatus(ok, text){
     const pill = $('statusPill');
     pill.classList.remove('ok','off');
     if(ok===true) pill.classList.add('ok'); else if(ok===false) pill.classList.add('off');
     $('statusText').textContent = text;
-    $('bannerForaClaude').style.display = semConexao ? 'block' : 'none';
   }
 
   function renderAll(){
     renderDashboard();
     renderFuncionarios();
-    fillFuncionarioSelects();
     renderAvaliacoes();
     renderProgressoes();
     renderParametros();
@@ -1769,96 +914,26 @@
 
   async function init(){
     try{
-      if(!window.claude || typeof window.claude.use !== 'function'){
-        setStatus(false, 'fora do Claude — somente leitura', true);
-        renderAll();
-        return;
-      }
-      const [dbCap, uCap] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      db = dbCap; userCap = uCap;
-      if(!db){
-        setStatus(false, 'sem acesso ao banco', true);
-        renderAll();
-        return;
-      }
-      try{
-        canWrite = userCap ? !!(userCap.canEdit && await userCap.canEdit()) : false;
-      }catch(_){ canWrite = false; }
-      setStatus(true, canWrite ? 'conectado — edição liberada' : 'conectado — somente leitura');
-
-      // config
-      try{
-        const cfgRef = db.doc('config/parametros');
-        if(cfgRef.onSnapshot){
-          cfgRef.onSnapshot((snap)=>{
-            const doc = normDoc(snap);
-            if(doc && doc.data){
-              state.config = Object.assign({}, state.config, doc.data, {
-                pesos: Object.assign({}, state.config.pesos, doc.data.pesos||{}),
-                piso: Object.assign({}, state.config.piso, doc.data.piso||{}),
-                beneficiosPolitica: Object.assign({}, state.config.beneficiosPolitica, doc.data.beneficiosPolitica||{}),
-                encargosPct: Object.assign({}, state.config.encargosPct, doc.data.encargosPct||{}),
-              });
-            }
-            renderAll();
-          });
-        } else {
-          const snap = await cfgRef.get();
-          const doc = normDoc(snap);
-          if(doc && doc.data) state.config = Object.assign({}, state.config, doc.data);
-          renderAll();
-        }
-      }catch(err){ console.warn('config load', err); renderAll(); }
-
-      // funcionarios
-      try{
-        const colRef = db.collection('funcionarios');
-        if(colRef.onSnapshot){
-          colRef.onSnapshot((snap)=>{
-            state.funcionarios = new Map();
-            normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
-            renderAll();
-          });
-        } else {
-          const snap = await colRef.get();
-          normDocs(snap).forEach(d=> state.funcionarios.set(d.id, d));
-          renderAll();
-        }
-      }catch(err){ console.warn('funcionarios load', err); }
-
-      // progressoes
-      try{
-        const colRef = db.collection('progressoes');
-        if(colRef.onSnapshot){
-          colRef.onSnapshot((snap)=>{ state.progressoes = normDocs(snap); renderAll(); });
-        } else {
-          const snap = await colRef.get(); state.progressoes = normDocs(snap); renderAll();
-        }
-      }catch(err){ console.warn('progressoes load', err); }
-
-      // avaliacoes
-      try{
-        const colRef = db.collection('avaliacoes');
-        if(colRef.onSnapshot){
-          colRef.onSnapshot((snap)=>{ state.avaliacoes = normDocs(snap); renderAll(); });
-        } else {
-          const snap = await colRef.get(); state.avaliacoes = normDocs(snap); renderAll();
-        }
-      }catch(err){ console.warn('avaliacoes load', err); }
-
-      // desligamentos
-      try{
-        const colRef = db.collection('desligamentos');
-        if(colRef.onSnapshot){
-          colRef.onSnapshot((snap)=>{ state.desligamentos = normDocs(snap); renderAll(); });
-        } else {
-          const snap = await colRef.get(); state.desligamentos = normDocs(snap); renderAll();
-        }
-      }catch(err){ console.warn('desligamentos load', err); }
-
+      const res = await fetch('data.json', {cache:'no-store'});
+      const json = await res.json();
+      state.config = Object.assign({}, state.config, json.config||{}, {
+        pesos: Object.assign({}, state.config.pesos, (json.config||{}).pesos||{}),
+        piso: Object.assign({}, state.config.piso, (json.config||{}).piso||{}),
+        beneficiosPolitica: Object.assign({}, state.config.beneficiosPolitica, (json.config||{}).beneficiosPolitica||{}),
+        encargosPct: Object.assign({}, state.config.encargosPct, (json.config||{}).encargosPct||{}),
+      });
+      state.funcionarios = new Map();
+      (json.funcionarios||[]).forEach(d=> state.funcionarios.set(d.codigo, {id:d.codigo, data:d}));
+      state.progressoes = (json.progressoes||[]).map((d,i)=>({id:'pr_'+i, data:d}));
+      state.avaliacoes = (json.avaliacoes||[]).map((d,i)=>({id:'av_'+i, data:d}));
+      state.desligamentos = (json.desligamentos||[]).map((d,i)=>({id:'de_'+i, data:d}));
+      const geradoEm = json.geradoEm ? new Date(json.geradoEm) : null;
+      const quando = geradoEm ? geradoEm.toLocaleDateString('pt-BR') : '';
+      setStatus(true, 'somente consulta — dados de ' + quando);
+      renderAll();
     }catch(err){
       console.error(err);
-      setStatus(false, 'erro de conexão', true);
+      setStatus(false, 'erro ao carregar dados');
       renderAll();
     }
   }
