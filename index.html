@@ -165,6 +165,18 @@
   footer{padding:18px 20px; text-align:center; color:var(--muted); font-size:12px;}
   .piso-row{display:grid; grid-template-columns:1fr 140px; gap:10px; align-items:center; padding:6px 0;}
   .piso-row label{margin:0;}
+  .cargo-setor-item{padding:10px 12px; border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--ink); border:1px solid transparent; margin-bottom:4px;}
+  .cargo-setor-item:hover{background:var(--surface-2);}
+  .cargo-setor-item.active{background:var(--accent-weak); color:var(--accent); border-color:var(--accent);}
+  .cargos-layout{display:grid; grid-template-columns:220px 1fr; gap:16px; align-items:start;}
+  @media (max-width:820px){ .cargos-layout{grid-template-columns:1fr;} }
+  .cargo-sidebar{position:sticky; top:74px;}
+  .cargo-field{margin-bottom:10px; font-size:13.5px;}
+  .cargo-field .k{color:var(--muted); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.02em;}
+  .niveis-check{display:flex; gap:3px; justify-content:center;}
+  .niveis-check span{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:4px; font-size:11px;}
+  .niveis-check span.yes{background:var(--good-weak); color:var(--good);}
+  .niveis-check span.no{background:var(--surface-2); color:var(--muted);}
 </style>
 </head>
 <body>
@@ -180,6 +192,7 @@
     <div class="tab" data-view="cadastro">Cadastro</div>
     <div class="tab" data-view="avaliacao">Avaliação</div>
     <div class="tab" data-view="progressao">Progressão</div>
+    <div class="tab" data-view="cargos">Descrição de Cargos</div>
     <div class="tab" data-view="parametros">Parâmetros</div>
   </div>
   <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">conectando…</span></div>
@@ -337,6 +350,19 @@
     </div>
   </section>
 
+  <!-- DESCRIÇÃO DE CARGOS -->
+  <section class="view" id="view-cargos">
+    <div class="cargos-layout">
+      <div class="card cargo-sidebar">
+        <div class="section-title"><h2 style="font-size:15px;">Setores</h2></div>
+        <div id="cargosSetorList"><div class="empty">Carregando…</div></div>
+      </div>
+      <div class="card">
+        <div id="cargoDetailWrap"><div class="empty">Selecione um setor à esquerda.</div></div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>Dados confidenciais da Lancer Contadores Associados — acesso restrito a administradores do artefato.</footer>
@@ -386,6 +412,7 @@
     progressoes: [],           // {id, data, version}
     avaliacoes: [],
     desligamentos: [],
+    cargos: new Map(),
     config: { faturamentoMensal:130000, poolMeritoPct:3, intervaloAlertaDias:60,
       pesos:{tecnica:30,produtividade:25,qualidade:20,prazos:15,equipe:10},
       beneficiosPolitica:{auxSaudePct:30, auxSaudeLimite:210, auxPosPct:50, auxPosLimite:250},
@@ -395,7 +422,7 @@
   };
 
   // ---------- tabs / routing ----------
-  const VIEWS = ['dashboard','cadastro','avaliacao','progressao','parametros'];
+  const VIEWS = ['dashboard','cadastro','avaliacao','progressao','cargos','parametros'];
   function showView(name){
     if(!VIEWS.includes(name)) name = 'dashboard';
     VIEWS.forEach(v=>{
@@ -697,6 +724,94 @@
   $('turAno').addEventListener('change', ()=>{ state.turnover.ano = Number($('turAno').value); renderTurnover(); });
   $('turMes').addEventListener('change', ()=>{ state.turnover.mes = $('turMes').value; renderTurnover(); });
 
+  // ---------- descrição de cargos (somente consulta) ----------
+  const CRITERIOS_AVALIACAO_LABEL = {
+    tecnica:'Competências técnicas', produtividade:'Produtividade/volumetria',
+    qualidade:'Qualidade da entrega', prazos:'Cumprimento de prazos', equipe:'Trabalho em equipe'
+  };
+  let cargoSelecionadoId = null;
+  function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function renderCargosSetorList(){
+    const el = $('cargosSetorList');
+    if(!el) return;
+    const docs = [...state.cargos.values()].filter(d=>d.id!=='_niveisGerais');
+    docs.sort((a,b)=> (a.data.ordem??99)-(b.data.ordem??99));
+    if(docs.length===0){ el.innerHTML = '<div class="empty">Nenhum cargo cadastrado ainda.</div>'; return; }
+    el.innerHTML = docs.map(d=>
+      '<div class="cargo-setor-item'+(d.id===cargoSelecionadoId?' active':'')+'" data-id="'+d.id+'">'+escHtml(d.data.setor||d.id)+'</div>'
+    ).join('');
+    el.querySelectorAll('[data-id]').forEach(item=>{
+      item.addEventListener('click', ()=>{ cargoSelecionadoId = item.dataset.id; renderCargosSetorList(); renderCargoDetail(); });
+    });
+  }
+  function niveisCheckCell(niveis, lista){
+    if(!niveis) return '<span class="note">—</span>';
+    return '<div class="niveis-check">'+lista.map(n=>
+      '<span class="'+(niveis[n] ? 'yes':'no')+'" title="'+n+'">'+(niveis[n] ? '✓':'–')+'</span>'
+    ).join('')+'</div>';
+  }
+  function renderCargoDetail(){
+    const wrap = $('cargoDetailWrap');
+    if(!wrap) return;
+    const doc = cargoSelecionadoId ? state.cargos.get(cargoSelecionadoId) : null;
+    if(!doc){
+      wrap.innerHTML = '<div class="empty">Selecione um setor à esquerda.</div>';
+      return;
+    }
+    const d = doc.data;
+    const niveis = d.niveis || [];
+    let html = '';
+    html += '<div class="section-title"><h2>'+escHtml(d.setor||'')+'</h2></div>';
+    html += '<div class="field-row">';
+    html += '<div class="cargo-field"><div class="k">Nomes dos cargos</div><div>'+escHtml(d.nomesCargos||'—')+'</div></div>';
+    html += '<div class="cargo-field"><div class="k">Reporte imediato</div><div>'+escHtml(d.reporteImediato||'—')+'</div></div>';
+    html += '</div>';
+    html += '<div class="cargo-field"><div class="k">Subordinação direta</div><div>'+escHtml(d.subordinacaoDireta||'—')+'</div></div>';
+    html += '<div class="cargo-field"><div class="k">Objetivo do cargo</div><div>'+escHtml(d.objetivo||'—')+'</div></div>';
+
+    html += '<div class="section-title" style="margin-top:18px;"><h3>Atividades do cargo</h3></div>';
+    html += '<div class="table-wrap"><table><thead><tr><th>Grupo</th><th>Atividade</th>'+niveis.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>';
+    (d.atividades||[]).forEach(a=>{
+      html += '<tr><td>'+escHtml(a.grupo||'')+'</td><td class="wrap-cell">'+escHtml(a.texto||'')+'</td>'+
+        niveis.map(n=> '<td style="text-align:center;">'+ (a.niveis ? (a.niveis[n] ? '<span class="badge good">✓</span>' : '') : '') +'</td>').join('')+
+        '</tr>';
+    });
+    if(!(d.atividades||[]).length) html += '<tr><td colspan="'+(2+niveis.length)+'" class="empty">Nenhuma atividade cadastrada.</td></tr>';
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title" style="margin-top:18px;"><h3>Competências organizacionais</h3></div>';
+    html += '<div class="table-wrap"><table><thead><tr><th>Competência</th><th>Critério de avaliação vinculado</th><th>Meta (0-10)</th></tr></thead><tbody>';
+    (d.competenciasOrganizacionais||[]).forEach(c=>{
+      html += '<tr><td class="wrap-cell">'+escHtml(c.texto||'')+'</td><td>'+(CRITERIOS_AVALIACAO_LABEL[c.criterioAvaliacao]||'—')+'</td><td>'+(c.meta!=null?c.meta:'—')+'</td></tr>';
+    });
+    if(!(d.competenciasOrganizacionais||[]).length) html += '<tr><td colspan="3" class="empty">Nenhuma competência cadastrada.</td></tr>';
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title" style="margin-top:18px;"><h3>Competências do cargo</h3></div>';
+    html += '<div class="table-wrap"><table><thead><tr><th>Competência</th>'+niveis.map(n=>'<th>'+n+'</th>').join('')+'<th>Critério vinculado</th><th>Metas por nível</th></tr></thead><tbody>';
+    (d.competenciasCargo||[]).forEach(c=>{
+      html += '<tr><td class="wrap-cell">'+escHtml(c.texto||'')+'</td>'+
+        niveis.map(n=> '<td style="text-align:center;">'+ (c.niveis && c.niveis[n] ? '<span class="badge good">✓</span>' : '') +'</td>').join('')+
+        '<td>'+(CRITERIOS_AVALIACAO_LABEL[c.criterioAvaliacao]||'—')+'</td>'+
+        '<td>'+niveis.filter(n=>c.niveis && c.niveis[n]).map(n=> n+': '+((c.metas&&c.metas[n]!=null)?c.metas[n]:'—')).join(' · ')+'</td>'+
+        '</tr>';
+    });
+    if(!(d.competenciasCargo||[]).length) html += '<tr><td colspan="'+(2+niveis.length)+'" class="empty">Nenhuma competência cadastrada.</td></tr>';
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title" style="margin-top:18px;"><h3>Formação acadêmica</h3></div>';
+    html += '<div class="table-wrap"><table><thead><tr><th>Requisito</th>'+niveis.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>';
+    (d.formacaoAcademica||[]).forEach(f=>{
+      html += '<tr><td class="wrap-cell">'+escHtml(f.texto||'')+'</td>'+
+        niveis.map(n=> '<td style="text-align:center;">'+ (f.niveis && f.niveis[n] ? '<span class="badge good">✓</span>' : '') +'</td>').join('')+
+        '</tr>';
+    });
+    if(!(d.formacaoAcademica||[]).length) html += '<tr><td colspan="'+(1+niveis.length)+'" class="empty">Nenhum requisito cadastrado.</td></tr>';
+    html += '</tbody></table></div>';
+
+    wrap.innerHTML = html;
+  }
+
   // ---------- rendering: cadastro ----------
   function statusBadge(status){
     const s = status||'—';
@@ -910,6 +1025,7 @@
     renderProgressoes();
     renderParametros();
     renderTurnover();
+    renderCargosSetorList();
   }
 
   async function init(){
@@ -927,6 +1043,8 @@
       state.progressoes = (json.progressoes||[]).map((d,i)=>({id:'pr_'+i, data:d}));
       state.avaliacoes = (json.avaliacoes||[]).map((d,i)=>({id:'av_'+i, data:d}));
       state.desligamentos = (json.desligamentos||[]).map((d,i)=>({id:'de_'+i, data:d}));
+      state.cargos = new Map();
+      Object.keys(json.descricoesCargo||{}).forEach(id=> state.cargos.set(id, {id, data:json.descricoesCargo[id]}));
       const geradoEm = json.geradoEm ? new Date(json.geradoEm) : null;
       const quando = geradoEm ? geradoEm.toLocaleDateString('pt-BR') : '';
       setStatus(true, 'somente consulta — dados de ' + quando);
