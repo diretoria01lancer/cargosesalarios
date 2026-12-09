@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-09T21:26:16.096952Z",
+  "geradoEm": "2026-12-09T21:40:37.886694Z",
   "config": {
     "beneficiosPolitica": {
       "auxPosLimite": 250,
@@ -392,7 +392,7 @@
       "codigo": "C17",
       "crcValor": null,
       "dataAdmissao": "2025-09-01",
-      "dataProximaProgressao": null,
+      "dataProximaProgressao": "2028-02-24",
       "dataSaida": null,
       "dataUltimaProgressao": "2026-11-01",
       "motivoSaida": null,

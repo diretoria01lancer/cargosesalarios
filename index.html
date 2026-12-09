@@ -393,6 +393,14 @@
     return Math.round((b-a)/86400000);
   }
   const todayISO = ()=> new Date().toISOString().slice(0,10);
+  // Serviços Gerais não participa do ciclo de progressão de cargo/nível — só recebe ajuste salarial.
+  // Comparado sem acento/caixa porque a base tem registros gravados como "Servicos Gerais" (sem cedilha/til).
+  function normalizarSimples(s){
+    return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+  }
+  function semProgressao(d){
+    return normalizarSimples(d.cargo)==='servicos gerais' || normalizarSimples(d.nivel)==='servicos gerais';
+  }
   function normDocs(snap){
     if(!snap) return [];
     if(Array.isArray(snap)) return snap.map(d=>({id:d.id, data: typeof d.data==='function' ? d.data() : (d.data||{}), version: d.version}));
@@ -533,6 +541,7 @@
     const pendentes = [];
     [...state.funcionarios.values()].forEach(f=>{
       if(!f.data.status || f.data.status.indexOf('Ativo')!==0) return;
+      if(semProgressao(f.data)) return;
       if(f.data.dataProximaProgressao){
         const diasProx = daysBetween(f.data.dataProximaProgressao, today);
         if(diasProx!=null && diasProx >= -win){
@@ -582,6 +591,7 @@
     [...state.funcionarios.values()].forEach(f=>{
       const d = f.data;
       if(!d.status || d.status.indexOf('Ativo')!==0) return;
+      if(semProgressao(d)) return;
       let dataPrevista, estimada;
       if(d.dataProximaProgressao){
         dataPrevista = d.dataProximaProgressao; estimada = false;
@@ -613,12 +623,17 @@
     const labels = itens.map(i=> i.codigo + (i.cargo ? ' — '+i.cargo : ''));
     const dados = itens.map(i=>i.dias);
     const cores = itens.map(i=> i.dias<0 ? '#b42318' : (i.dias<=30 ? '#b45309' : (i.estimada ? '#9aa0a8' : '#1f6f5c')));
+    const rotulos = dados.map(d=> String(d)+'d');
+    // altura dinâmica para cada barra ter espaço suficiente e o rótulo do eixo Y não ser cortado pelo autoSkip
+    $('chartProgressoes').parentElement.style.height = Math.max(260, itens.length*34+40) + 'px';
     const ctx = $('chartProgressoes').getContext('2d');
     if(chartProgressoes) chartProgressoes.destroy();
     chartProgressoes = new Chart(ctx, {
       type:'bar',
-      data:{ labels, datasets:[{ label:'Dias até a progressão', data:dados, backgroundColor:cores, borderRadius:4 }]},
+      data:{ labels, datasets:[{ label:'Dias até a progressão', data:dados, backgroundColor:cores, borderRadius:4, datalabels:rotulos }]},
+      plugins:[barEndLabels],
       options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+        layout:{ padding:{ right:34, left:6 } },
         plugins:{ legend:{display:false},
           tooltip:{ callbacks:{ label:(ctx)=>{
             const it = itens[ctx.dataIndex];
@@ -627,14 +642,44 @@
           } } }
         },
         scales:{
-          x:{ ticks:{color:c.muted}, grid:{color:c.border}, title:{display:true, text:'dias (negativo = vencida)', color:c.muted} },
-          y:{ ticks:{color:c.muted}, grid:{display:false} }
+          x:{ ticks:{color:c.muted}, grid:{color:c.border}, grace:'10%', title:{display:true, text:'dias (negativo = vencida)', color:c.muted} },
+          y:{ ticks:{color:c.muted, autoSkip:false}, grid:{display:false} }
         }
       }
     });
   }
 
   // ---------- turnover ----------
+  // Desenha o valor de cada barra logo depois da ponta dela (sem precisar passar o mouse).
+  const barEndLabels = {
+    id: 'barEndLabels',
+    afterDatasetsDraw(chart){
+      const { ctx } = chart;
+      const c = chartColors();
+      chart.data.datasets.forEach((dataset, di)=>{
+        const meta = chart.getDatasetMeta(di);
+        meta.data.forEach((el, i)=>{
+          const value = dataset.data[i];
+          if(value==null) return;
+          const txt = (dataset.datalabels && dataset.datalabels[i]!=null) ? dataset.datalabels[i] : String(value);
+          const pos = el.tooltipPosition ? el.tooltipPosition() : el;
+          ctx.save();
+          ctx.fillStyle = c.ink;
+          ctx.font = '600 11px "IBM Plex Sans", system-ui, sans-serif';
+          if(chart.options.indexAxis === 'y'){
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = value < 0 ? 'right' : 'left';
+            ctx.fillText(txt, pos.x + (value < 0 ? -6 : 6), pos.y);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = value < 0 ? 'top' : 'bottom';
+            ctx.fillText(txt, pos.x, pos.y + (value < 0 ? 6 : -6));
+          }
+          ctx.restore();
+        });
+      });
+    }
+  };
   function monthName(i){
     return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][i];
   }
