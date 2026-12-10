@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-10T12:13:05.987Z",
+  "geradoEm": "2026-12-10T21:12:27.179Z",
   "config": {
     "beneficiosPolitica": {
       "auxPosLimite": 250,
@@ -29,8 +29,7 @@
       "Coordenador/Supervisor": 3469.11,
       "Demais funcoes": 1624.26
     },
-    "poolMeritoPct": 3,
-    "encargosPct": {}
+    "poolMeritoPct": 3
   },
   "funcionarios": [
     {
