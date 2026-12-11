@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-11T01:35:56.548156Z",
+  "geradoEm": "2026-12-11T01:50:37.774629Z",
   "config": {
     "beneficiosPolitica": {
       "auxPosLimite": 250,
@@ -432,18 +432,18 @@
       "ajudaCustoValor": null,
       "auxPosValor": null,
       "auxSaudeValor": null,
-      "cargo": "Auxiliar Administrativo Junior",
+      "cargo": "Assistente Administrativo II Pleno",
       "codigo": "C20",
       "crcValor": null,
       "dataAdmissao": "2026-02-11",
-      "dataProximaProgressao": "2027-06-06",
+      "dataProximaProgressao": "2027-11-26",
       "dataSaida": null,
-      "dataUltimaProgressao": "2026-10-09",
+      "dataUltimaProgressao": "2026-12-01",
       "motivoSaida": null,
       "nivel": "Auxiliar",
       "nome": "Iara Vieira Soares",
       "observacoes": "Sem historico de progressao registrado na base original.",
-      "salarioBase": 1773.85,
+      "salarioBase": 2075.95,
       "setor": "Administrativo",
       "status": "Ativo",
       "tipoSaida": null,
@@ -527,6 +527,17 @@
       "pctReajuste": 15.347758058462539,
       "salarioAnterior": 2051.57,
       "salarioNovo": 2366.44,
+      "tipo": "Vertical"
+    },
+    {
+      "cargoAnterior": "Auxiliar Administrativo Pleno",
+      "cargoNovo": "Assistente Administrativo II Pleno",
+      "codigo": "C20",
+      "data": "2026-12-01",
+      "observacoes": "Corrigir salário da progressão da Iara, por corresponder as capacidades técnicas.",
+      "pctReajuste": 17.03075231840347,
+      "salarioAnterior": 1773.85,
+      "salarioNovo": 2075.95,
       "tipo": "Vertical"
     }
   ],
