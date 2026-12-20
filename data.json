@@ -7325,8 +7325,19 @@
       "vtValor": 176
     }
   ],
-  "geradoEm": "2026-12-17T09:12:49.049Z",
+  "geradoEm": "2026-12-20T06:12:38Z",
   "progressoes": [
+    {
+      "cargoAnterior": "Assistente Societario Pleno",
+      "cargoNovo": "Auxiliar Societario Pleno",
+      "codigo": "C06",
+      "data": "2026-12-11",
+      "observacoes": "Registrado automaticamente a partir da edição do cadastro.",
+      "pctReajuste": -13.305640540220748,
+      "salarioAnterior": 2366.44,
+      "salarioNovo": 2051.57,
+      "tipo": "Vertical"
+    },
     {
       "cargoAnterior": "Assistente Fiscal Pleno",
       "cargoNovo": "Assistente Fiscal  Senior",
@@ -7350,17 +7361,6 @@
       "tipo": "Vertical"
     },
     {
-      "cargoAnterior": "Auxiliar Societario Pleno",
-      "cargoNovo": "Assistente Societario Pleno",
-      "codigo": "C06",
-      "data": "2026-12-01",
-      "observacoes": "Corrigir salário da progressão da Lívia, onde me equivoquei, pois terminou a graduação, e já preencheu os requisitos necessários.",
-      "pctReajuste": 15.347758058462539,
-      "salarioAnterior": 2051.57,
-      "salarioNovo": 2366.44,
-      "tipo": "Vertical"
-    },
-    {
       "cargoAnterior": "Auxiliar de Marketing Pleno",
       "cargoNovo": "Assistente de Marketing Junior",
       "codigo": "C10",
@@ -7372,6 +7372,17 @@
       "tipo": "Vertical"
     },
     {
+      "cargoAnterior": "Auxiliar Societario Pleno",
+      "cargoNovo": "Assistente Societario Pleno",
+      "codigo": "C06",
+      "data": "2026-12-01",
+      "observacoes": "Corrigir salário da progressão da Lívia, onde me equivoquei, pois terminou a graduação, e já preencheu os requisitos necessários.",
+      "pctReajuste": 15.347758058462539,
+      "salarioAnterior": 2051.57,
+      "salarioNovo": 2366.44,
+      "tipo": "Vertical"
+    },
+    {
       "cargoAnterior": "Auxiliar Administrativo Pleno",
       "cargoNovo": "Assistente Administrativo II Pleno",
       "codigo": "C20",
@@ -7380,17 +7391,6 @@
       "pctReajuste": 17.03075231840347,
       "salarioAnterior": 1773.85,
       "salarioNovo": 2075.95,
-      "tipo": "Vertical"
-    },
-    {
-      "cargoAnterior": "Assistente Societario Pleno",
-      "cargoNovo": "Auxiliar Societario Pleno",
-      "codigo": "C06",
-      "data": "2026-12-11",
-      "observacoes": "Registrado automaticamente a partir da edição do cadastro.",
-      "pctReajuste": -13.305640540220748,
-      "salarioAnterior": 2366.44,
-      "salarioNovo": 2051.57,
       "tipo": "Vertical"
     }
   ]
