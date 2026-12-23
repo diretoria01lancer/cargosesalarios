@@ -7,7 +7,12 @@
       "auxSaudeLimite": 210,
       "auxSaudePct": 30
     },
-    "faturamentoMensal": 133000,
+    "encargosPct": {
+      "fgtsProvisoes": 11.2,
+      "fgtsSalario": 8,
+      "multaFgtsProvisoes": 3.2
+    },
+    "faturamentoMensal": 157295.23,
     "intervaloAlertaDias": 60,
     "pesos": {
       "equipe": 10,
@@ -6953,7 +6958,7 @@
     {
       "ajudaCustoValor": null,
       "auxPosValor": null,
-      "auxSaudeValor": null,
+      "auxSaudeValor": 75.03,
       "cargo": "Assistente de Pessoal Junior",
       "codigo": "C04",
       "crcValor": null,
@@ -7193,7 +7198,7 @@
       "vtValor": 176
     },
     {
-      "ajudaCustoValor": null,
+      "ajudaCustoValor": 568.48,
       "auxPosValor": null,
       "auxSaudeValor": null,
       "cargo": "Estagiaria de Pessoal Senior",
@@ -7325,7 +7330,7 @@
       "vtValor": 176
     }
   ],
-  "geradoEm": "2026-12-20T06:12:38Z",
+  "geradoEm": "2026-12-23T00:12:11Z",
   "progressoes": [
     {
       "cargoAnterior": "Assistente Societario Pleno",
